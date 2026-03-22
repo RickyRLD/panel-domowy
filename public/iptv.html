@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>IPTV – Panel Domowy</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0a0e1a; --card: #111827; --card2: #1e293b; --border: #1f2d42;
+  --accent: #3b82f6; --accent2: #60a5fa; --text: #e2e8f0; --muted: #64748b;
+  --green: #22c55e; --red: #ef4444; --yellow: #f59e0b;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+html, body { height: 100%; background: var(--bg); color: var(--text);
+  font-family: 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+
+/* ── App shell ── */
+.app { display: flex; flex-direction: column; height: 100dvh;
+  padding-top: var(--safe-top); padding-bottom: var(--safe-bottom); }
+
+/* ── Header ── */
+header { background: var(--card); border-bottom: 1px solid var(--border);
+  padding: 8px 12px; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.back-btn { background: var(--card2); border: 1px solid var(--border); border-radius: 8px;
+  color: var(--text); font-size: 20px; width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0; }
+.header-title { font-size: 17px; font-weight: 700; flex: 1; min-width: 0; }
+.header-title span { color: var(--accent2); }
+.search-input { flex: 1; max-width: 220px; background: var(--card2); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text); font-size: 13px; padding: 6px 10px; outline: none; }
+.search-input:focus { border-color: var(--accent); }
+.search-input::placeholder { color: var(--muted); }
+.btn-groups { background: var(--card2); border: 1px solid var(--border); border-radius: 8px;
+  color: var(--text); font-size: 13px; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
+
+/* ── Player ── */
+.player-section { background: #000; flex-shrink: 0; position: relative; }
+video { width: 100%; display: block; max-height: 38vh; background: #000; }
+.player-overlay { position: absolute; inset: 0; display: flex; flex-direction: column;
+  justify-content: space-between; padding: 8px; pointer-events: none; }
+.player-top { display: flex; align-items: flex-start; justify-content: space-between; }
+.player-channel-info { display: flex; align-items: center; gap: 7px;
+  background: rgba(0,0,0,0.65); border-radius: 8px; padding: 5px 9px; max-width: 70%; }
+.player-ch-logo { width: 28px; height: 20px; object-fit: contain; flex-shrink: 0; }
+.player-ch-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player-btns { display: flex; gap: 6px; pointer-events: all; }
+.player-btn { background: rgba(0,0,0,0.65); border: none; border-radius: 8px;
+  color: var(--text); font-size: 18px; width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.player-btn:active { background: rgba(59,130,246,0.6); }
+.player-bottom { display: flex; align-items: flex-end; justify-content: space-between; }
+.player-prog-info { background: rgba(0,0,0,0.65); border-radius: 8px; padding: 5px 9px;
+  max-width: 80%; pointer-events: all; cursor: pointer; }
+.player-prog-now { font-size: 11px; color: var(--green); font-weight: 700; }
+.player-prog-title { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+.player-prog-time { font-size: 10px; color: var(--muted); }
+.no-channel { display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 160px; gap: 8px; color: var(--muted); font-size: 13px; }
+.no-channel .icon { font-size: 48px; opacity: 0.3; }
+
+/* ── Channel browser ── */
+.browser { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.group-chips { display: flex; gap: 6px; padding: 8px 10px;
+  overflow-x: auto; flex-shrink: 0; scrollbar-width: none; }
+.group-chips::-webkit-scrollbar { display: none; }
+.chip { background: var(--card2); border: 1px solid var(--border); border-radius: 16px;
+  color: var(--muted); font-size: 12px; font-weight: 600; padding: 4px 12px;
+  cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: all 0.15s; }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.channel-list { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
+.channel-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  border-radius: 10px; cursor: pointer; transition: background 0.15s;
+  -webkit-tap-highlight-color: transparent; border-bottom: 1px solid var(--border); }
+.channel-item:last-child { border-bottom: none; }
+.channel-item:hover, .channel-item:active { background: var(--card2); }
+.channel-item.active { background: rgba(59,130,246,0.15); border-color: rgba(59,130,246,0.3); }
+.ch-logo-wrap { width: 44px; height: 30px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.ch-logo { max-width: 44px; max-height: 30px; object-fit: contain; }
+.ch-logo-ph { font-size: 20px; }
+.ch-info { flex: 1; min-width: 0; }
+.ch-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ch-epg-now { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.ch-epg-now.live { color: var(--green); }
+.ch-num { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+
+/* ── EPG Panel (slide up) ── */
+.epg-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+  z-index: 300; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+.epg-backdrop.show { opacity: 1; pointer-events: all; }
+.epg-panel { position: fixed; bottom: 0; left: 0; right: 0; z-index: 301;
+  background: var(--card); border-radius: 16px 16px 0 0; max-height: 80dvh;
+  display: flex; flex-direction: column;
+  transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.32,0.72,0,1);
+  padding-bottom: var(--safe-bottom); }
+.epg-panel.show { transform: translateY(0); }
+.epg-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 10px auto 0; flex-shrink: 0; }
+.epg-header { display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px 8px; flex-shrink: 0; border-bottom: 1px solid var(--border); }
+.epg-title { font-size: 15px; font-weight: 700; }
+.epg-close { background: var(--card2); border: none; border-radius: 8px;
+  color: var(--muted); font-size: 18px; width: 30px; height: 30px;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.epg-body { overflow-y: auto; flex: 1; padding: 6px 0; }
+.epg-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 14px;
+  cursor: default; transition: background 0.15s; position: relative; }
+.epg-item.past { cursor: pointer; }
+.epg-item.past:hover, .epg-item.past:active { background: var(--card2); }
+.epg-item.current { background: rgba(34,197,94,0.08); border-left: 3px solid var(--green); }
+.epg-item.current .epg-item-time { color: var(--green); }
+.epg-time-col { width: 48px; flex-shrink: 0; }
+.epg-item-time { font-size: 12px; font-weight: 700; color: var(--muted); }
+.epg-item-dur { font-size: 10px; color: var(--muted); margin-top: 2px; }
+.epg-item-content { flex: 1; min-width: 0; }
+.epg-item-title { font-size: 13px; font-weight: 600; }
+.epg-item.past .epg-item-title { color: var(--muted); }
+.epg-item-desc { font-size: 11px; color: var(--muted); margin-top: 2px; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.epg-item-badge { font-size: 10px; font-weight: 700; border-radius: 4px;
+  padding: 1px 6px; display: inline-block; margin-top: 3px; }
+.badge-live { background: var(--green); color: #fff; }
+.badge-archive { background: var(--card2); color: var(--accent2); border: 1px solid var(--border); }
+.badge-future { background: transparent; color: var(--muted); }
+.epg-play-icon { font-size: 16px; color: var(--accent2); flex-shrink: 0; align-self: center; }
+.epg-no-data { display: flex; flex-direction: column; align-items: center;
+  padding: 30px 20px; gap: 10px; color: var(--muted); font-size: 13px; text-align: center; }
+
+/* ── Catchup time picker ── */
+.timeshift-bar { padding: 8px 14px; border-top: 1px solid var(--border); flex-shrink: 0; }
+.timeshift-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.timeshift-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.ts-btn { background: var(--card2); border: 1px solid var(--border); border-radius: 8px;
+  color: var(--text); font-size: 12px; padding: 5px 10px; cursor: pointer; }
+.ts-btn:hover { background: var(--border); }
+
+/* ── Loading / States ── */
+.spinner { width: 24px; height: 24px; border: 3px solid var(--border);
+  border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.state-msg { display: flex; flex-direction: column; align-items: center;
+  justify-content: center; padding: 30px; gap: 10px; color: var(--muted); font-size: 13px; }
+
+/* ── Groups sidebar (mobile overlay) ── */
+.groups-overlay { display: none; position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.5); }
+.groups-overlay.show { display: block; }
+.groups-drawer { position: absolute; left: 0; top: 0; bottom: 0; width: 260px;
+  background: var(--card); overflow-y: auto; }
+.groups-drawer .group-item { padding: 11px 16px; font-size: 14px; cursor: pointer;
+  border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; }
+.groups-drawer .group-item:hover { background: var(--card2); }
+.groups-drawer .group-item.active { color: var(--accent2); font-weight: 700; }
+.groups-drawer-header { padding: 12px 16px; font-size: 12px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1px; color: var(--muted);
+  border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <header>
+    <a class="back-btn" href="/">‹</a>
+    <div class="header-title">📺 <span>IPTV</span></div>
+    <input class="search-input" type="search" id="search" placeholder="Szukaj…" autocomplete="off">
+    <button class="btn-groups" id="btn-groups">☰</button>
+  </header>
+
+  <!-- Player -->
+  <div class="player-section" id="player-section">
+    <div class="no-channel" id="no-channel">
+      <div class="icon">📺</div>
+      <span>Wybierz kanał</span>
+    </div>
+    <video id="video" controls playsinline style="display:none"></video>
+    <div id="player-error" style="display:none;position:absolute;bottom:0;left:0;right:0;background:rgba(200,0,0,0.85);color:#fff;font-size:12px;padding:6px 10px;z-index:5;word-break:break-all"></div>
+    <div class="player-overlay" id="player-overlay" style="display:none">
+      <div class="player-top">
+        <div class="player-channel-info">
+          <img class="player-ch-logo" id="pl-logo" src="" alt="" style="display:none">
+          <div class="player-ch-name" id="pl-name">–</div>
+        </div>
+        <div class="player-btns">
+          <button class="player-btn" id="btn-epg" title="EPG / Program">📅</button>
+          <button class="player-btn" id="btn-fs" title="Pełny ekran">⛶</button>
+        </div>
+      </div>
+      <div class="player-bottom">
+        <div class="player-prog-info" id="pl-prog-info" style="display:none" onclick="openEPG()">
+          <div class="player-prog-now">▶ TERAZ</div>
+          <div class="player-prog-title" id="pl-prog-title">–</div>
+          <div class="player-prog-time" id="pl-prog-time">–</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Channel browser -->
+  <div class="browser">
+    <div class="group-chips" id="group-chips"></div>
+    <div class="channel-list" id="channel-list">
+      <div class="state-msg"><div class="spinner"></div><span>Ładowanie…</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- EPG panel -->
+<div class="epg-backdrop" id="epg-backdrop" onclick="closeEPG()"></div>
+<div class="epg-panel" id="epg-panel">
+  <div class="epg-handle"></div>
+  <div class="epg-header">
+    <div class="epg-title" id="epg-title">Program</div>
+    <button id="btn-epg-update" onclick="startEPGUpdate()" title="Aktualizuj EPG"
+      style="background:var(--card2);border:1px solid var(--border);border-radius:8px;color:var(--accent2);font-size:12px;padding:4px 10px;cursor:pointer;margin-right:6px">
+      ↻ EPG
+    </button>
+    <button class="epg-close" onclick="closeEPG()">✕</button>
+  </div>
+  <div id="epg-update-bar" style="display:none;padding:6px 14px;background:#0a1628;border-bottom:1px solid var(--border);font-size:11px;color:var(--accent2);display:none;align-items:center;gap:8px">
+    <div class="spinner" style="width:14px;height:14px;border-width:2px"></div>
+    <span id="epg-update-msg">Pobieranie…</span>
+    <span id="epg-update-pct" style="color:var(--muted)"></span>
+  </div>
+  <div class="epg-body" id="epg-body">
+    <div class="state-msg"><div class="spinner"></div></div>
+  </div>
+  <div class="timeshift-bar" id="timeshift-bar">
+    <div class="timeshift-label">⏪ Cofnij (timeshift)</div>
+    <div class="timeshift-btns" id="ts-btns"></div>
+  </div>
+</div>
+
+<!-- Groups drawer -->
+<div class="groups-overlay" id="groups-overlay" onclick="closeGroups(event)">
+  <div class="groups-drawer">
+    <div class="groups-drawer-header">
+      <span>Grupy</span>
+      <button style="background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer" onclick="closeGroups()">✕</button>
+    </div>
+    <div id="groups-drawer-list"></div>
+  </div>
+</div>
+
+<script src="/hls.min.js"></script>
+<script>
+// ══ State ══════════════════════════════════════════════════
+let allChannels = [], allGroups = [];
+let activeGroup = 'Wszystkie', searchQ = '';
+let currentIdx = -1, currentChannel = null;
+let hlsInst = null, epgLoaded = {};
+const NEED_PROXY = location.protocol === 'https:';
+
+function proxyUrl(u) {
+  return NEED_PROXY ? `/panel-api/hls-proxy?url=${encodeURIComponent(u)}` : u;
+}
+
+// ══ Load channels ══════════════════════════════════════════
+async function init() {
+  const r = await fetch('/panel-api/iptv');
+  if (r.status === 401 || r.redirected) { location.href = '/login'; return; }
+  const d = await r.json();
+  allChannels = d.channels; allGroups = d.groups;
+  renderGroupChips();
+  renderDrawerGroups();
+  renderChannels();
+}
+
+// ══ Groups ═════════════════════════════════════════════════
+function renderGroupChips() {
+  const groups = ['Wszystkie', ...allGroups];
+  document.getElementById('group-chips').innerHTML = groups.map(g =>
+    `<div class="chip${g===activeGroup?' active':''}" onclick="selectGroup('${esc(g)}')">${esc(g)}</div>`
+  ).join('');
+}
+function renderDrawerGroups() {
+  const groups = ['Wszystkie', ...allGroups];
+  document.getElementById('groups-drawer-list').innerHTML = groups.map(g => {
+    const count = g==='Wszystkie' ? allChannels.length : allChannels.filter(c=>c.group===g).length;
+    return `<div class="group-item${g===activeGroup?' active':''}" onclick="selectGroup('${esc(g)}');closeGroups()">${esc(g)} <span style="color:var(--muted);font-size:11px">${count}</span></div>`;
+  }).join('');
+}
+function selectGroup(g) {
+  activeGroup = g; searchQ = ''; document.getElementById('search').value = '';
+  document.querySelectorAll('.chip').forEach(el => el.classList.toggle('active', el.textContent===g));
+  document.querySelectorAll('.group-item').forEach(el => el.classList.toggle('active', el.textContent.startsWith(g)));
+  renderChannels();
+}
+
+// ══ Channel list ═══════════════════════════════════════════
+function filtered() {
+  let ch = activeGroup==='Wszystkie' ? allChannels : allChannels.filter(c=>c.group===activeGroup);
+  if (searchQ) { const q=searchQ.toLowerCase(); ch=ch.filter(c=>c.name.toLowerCase().includes(q)||c.group.toLowerCase().includes(q)); }
+  return ch;
+}
+
+function renderChannels() {
+  const list = document.getElementById('channel-list');
+  const chs = filtered();
+  if (!chs.length) { list.innerHTML='<div class="state-msg">Brak wyników</div>'; return; }
+  list.innerHTML = chs.map(ch => {
+    const idx = allChannels.indexOf(ch);
+    const active = idx === currentIdx ? ' active' : '';
+    return `<div class="channel-item${active}" onclick="playChannel(${idx})" data-idx="${idx}">
+      <div class="ch-logo-wrap">
+        ${ch.logo ? `<img class="ch-logo" src="${esc(ch.logo)}" alt="" onerror="this.style.display='none'">` : `<div class="ch-logo-ph">📺</div>`}
+      </div>
+      <div class="ch-info">
+        <div class="ch-name">${esc(ch.name)}</div>
+        <div class="ch-epg-now" id="epg-now-${idx}"></div>
+      </div>
+    </div>`;
+  }).join('');
+  // Load EPG "now" labels for visible channels (batch after render)
+  requestAnimationFrame(() => loadNowLabels(chs));
+}
+
+async function loadNowLabels(chs) {
+  const now = Date.now();
+  for (const ch of chs.slice(0, 30)) {
+    const idx = allChannels.indexOf(ch);
+    const el = document.getElementById(`epg-now-${idx}`);
+    if (!el || !ch.id) continue;
+    if (!epgLoaded[ch.id]) {
+      try {
+        const r = await fetch(`/panel-api/epg?channel=${encodeURIComponent(ch.id)}`);
+        const d = await r.json();
+        epgLoaded[ch.id] = d.programmes || [];
+      } catch(_) { epgLoaded[ch.id] = []; }
+    }
+    const prog = epgLoaded[ch.id].find(p => p.start <= now && p.stop > now);
+    if (prog && el) {
+      el.textContent = prog.title;
+      el.className = 'ch-epg-now live';
+    }
+  }
+}
+
+// ══ Player ═════════════════════════════════════════════════
+function playChannel(idx) {
+  const ch = allChannels[idx];
+  if (!ch) return;
+  currentIdx = idx; currentChannel = ch;
+
+  // Update active state in list
+  document.querySelectorAll('.channel-item').forEach(el => el.classList.remove('active'));
+  const activeEl = document.querySelector(`.channel-item[data-idx="${idx}"]`);
+  if (activeEl) { activeEl.classList.add('active'); activeEl.scrollIntoView({block:'nearest'}); }
+
+  // Show player
+  document.getElementById('no-channel').style.display = 'none';
+  const video = document.getElementById('video');
+  video.style.display = 'block';
+  document.getElementById('player-overlay').style.display = 'flex';
+
+  // Channel info
+  const logo = document.getElementById('pl-logo');
+  if (ch.logo) { logo.src = ch.logo; logo.style.display = 'block'; } else { logo.style.display = 'none'; }
+  document.getElementById('pl-name').textContent = ch.name;
+
+  startStream(ch.url);
+  updateNowPlaying();
+}
+
+function showPlayerError(msg) {
+  const el = document.getElementById('player-error');
+  el.textContent = '⚠ ' + msg;
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 8000);
+}
+
+function startStream(streamUrl) {
+  const video = document.getElementById('video');
+  document.getElementById('player-error').style.display = 'none';
+  if (hlsInst) { hlsInst.destroy(); hlsInst = null; }
+  video.pause();
+  const u = proxyUrl(streamUrl);
+  console.log('[IPTV] startStream:', streamUrl, '→', u);
+
+  video.onerror = () => showPlayerError('Błąd wideo: ' + (video.error?.message || 'nieznany'));
+
+  if (video.canPlayType('application/vnd.apple.mpegurl') || video.canPlayType('application/x-mpegURL')) {
+    video.src = u;
+    video.play().catch(e => showPlayerError('Błąd odtwarzania: ' + e.message));
+  } else if (typeof Hls !== 'undefined' && Hls.isSupported()) {
+    hlsInst = new Hls({ enableWorker: true, lowLatencyMode: false, maxBufferLength: 30 });
+    hlsInst.loadSource(u);
+    hlsInst.attachMedia(video);
+    hlsInst.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(e => showPlayerError('Autoplay: ' + e.message)));
+    hlsInst.on(Hls.Events.ERROR, (_, data) => {
+      console.error('[HLS]', data.type, data.details, data);
+      if (data.fatal) showPlayerError('HLS błąd: ' + data.details);
+    });
+  } else {
+    video.src = u; video.play().catch(e => showPlayerError('Błąd: ' + e.message));
+  }
+}
+
+function playCatchup(channelUrl, startTs, stopTs) {
+  // Flussonic "fs" format: /CHANNEL/index-UNIX_START-DURATION.m3u8?token=...
+  console.log('[playCatchup] url:', channelUrl, 'start:', startTs, 'stop:', stopTs);
+  // Match any path depth before /mono.m3u8
+  const match = channelUrl.match(/^(.+?)\/mono\.m3u8(.*)$/);
+  if (!match) {
+    console.warn('[playCatchup] URL nie pasuje do formatu Flussonic:', channelUrl);
+    showPlayerError('Archiwum niedostępne dla tego kanału (nieznany format URL)');
+    return;
+  }
+  const duration = Math.round((stopTs - startTs) / 1000);
+  const startUnix = Math.round(startTs / 1000);
+  const archiveUrl = `${match[1]}/index-${startUnix}-${duration}.m3u8${match[2]}`;
+  console.log('[playCatchup] archiveUrl:', archiveUrl);
+  closeEPG();
+  startStream(archiveUrl);
+}
+
+// ══ EPG "now" in player overlay ════════════════════════════
+async function updateNowPlaying() {
+  if (!currentChannel || !currentChannel.id) return;
+  const now = Date.now();
+  if (!epgLoaded[currentChannel.id]) {
+    try {
+      const r = await fetch(`/panel-api/epg?channel=${encodeURIComponent(currentChannel.id)}`);
+      const d = await r.json();
+      epgLoaded[currentChannel.id] = d.programmes || [];
+    } catch(_) { return; }
+  }
+  const prog = epgLoaded[currentChannel.id].find(p => p.start <= now && p.stop > now);
+  const info = document.getElementById('pl-prog-info');
+  if (prog) {
+    const start = new Date(prog.start).toLocaleTimeString('pl-PL', {hour:'2-digit',minute:'2-digit'});
+    const stop  = new Date(prog.stop).toLocaleTimeString('pl-PL', {hour:'2-digit',minute:'2-digit'});
+    document.getElementById('pl-prog-title').textContent = prog.title;
+    document.getElementById('pl-prog-time').textContent = `${start} – ${stop}`;
+    info.style.display = 'block';
+  } else {
+    info.style.display = 'none';
+  }
+}
+
+// ══ Fullscreen ══════════════════════════════════════════════
+document.getElementById('btn-fs').addEventListener('click', () => {
+  const video = document.getElementById('video');
+  if (document.fullscreenElement) {
+    document.exitFullscreen?.();
+  } else if (document.getElementById('player-section').requestFullscreen) {
+    document.getElementById('player-section').requestFullscreen();
+  } else if (video.webkitEnterFullscreen) {
+    video.webkitEnterFullscreen();
+  }
+});
+document.addEventListener('fullscreenchange', () => {
+  document.getElementById('btn-fs').textContent = document.fullscreenElement ? '⊠' : '⛶';
+});
+
+// ══ EPG panel ══════════════════════════════════════════════
+document.getElementById('btn-epg').addEventListener('click', openEPG);
+
+async function openEPG() {
+  if (!currentChannel) return;
+  document.getElementById('epg-title').textContent = currentChannel.name;
+  document.getElementById('epg-backdrop').classList.add('show');
+  document.getElementById('epg-panel').classList.add('show');
+  document.getElementById('epg-body').innerHTML = '<div class="state-msg"><div class="spinner"></div></div>';
+
+  // Timeshift quick buttons
+  renderTimeshiftBtns();
+
+  if (!currentChannel.id) {
+    document.getElementById('epg-body').innerHTML = '<div class="epg-no-data">Brak danych EPG dla tego kanału</div>';
+    return;
+  }
+
+  if (!epgLoaded[currentChannel.id]) {
+    try {
+      const r = await fetch(`/panel-api/epg?channel=${encodeURIComponent(currentChannel.id)}`);
+      const d = await r.json();
+      epgLoaded[currentChannel.id] = d.programmes || [];
+      epgLoaded[currentChannel.id + '__outdated'] = d.outdated;
+    } catch(e) {
+      document.getElementById('epg-body').innerHTML = `<div class="epg-no-data">Błąd ładowania EPG</div>`;
+      return;
+    }
+  }
+
+  renderEPGList(epgLoaded[currentChannel.id], epgLoaded[currentChannel.id + '__outdated']);
+}
+
+function renderEPGList(progs, outdated) {
+  const now = Date.now();
+  const maxArchive = 10 * 3600000; // 10h timeshift
+
+  if (!progs.length) {
+    document.getElementById('epg-body').innerHTML = '<div class="epg-no-data">📭 Brak danych EPG<br><small>Plik EPG może być nieaktualny. Odśwież go przez aplikację IPTV Player.</small></div>';
+    return;
+  }
+  const outdatedBanner = outdated ? `<div style="background:#451a03;color:#fbbf24;font-size:11px;padding:6px 14px;border-bottom:1px solid var(--border)">⚠️ Dane EPG nieaktualne (ostatnia aktualizacja: ${new Date(Math.max(...progs.map(p=>p.stop))).toLocaleDateString('pl-PL')}). Odśwież przez IPTV Player.</div>` : '';
+
+  const html = progs.map(p => {
+    const isNow  = p.start <= now && p.stop > now;
+    const isPast = p.stop <= now && p.stop > (now - maxArchive);
+    const isFuture = p.start > now;
+    const startTime = new Date(p.start).toLocaleTimeString('pl-PL', {hour:'2-digit',minute:'2-digit'});
+    const dur = Math.round((p.stop - p.start) / 60000);
+    let cls = 'epg-item'; let badge = ''; let playIcon = '';
+    if (isNow)    { cls += ' current'; badge = '<span class="epg-item-badge badge-live">▶ TERAZ</span>'; }
+    if (isPast)   { cls += ' past';    badge = '<span class="epg-item-badge badge-archive">⏪ Archiwum</span>'; playIcon = '<div class="epg-play-icon">▶</div>'; }
+    if (isFuture) { badge = '<span class="epg-item-badge badge-future">Zapowiedź</span>'; }
+    const onclick = isPast ? `onclick="playCatchup('${currentChannel.url}',${p.start},${p.stop})"` : '';
+    return `<div class="${cls}" ${onclick}>
+      <div class="epg-time-col">
+        <div class="epg-item-time">${startTime}</div>
+        <div class="epg-item-dur">${dur} min</div>
+      </div>
+      <div class="epg-item-content">
+        <div class="epg-item-title">${esc(p.title)}</div>
+        ${p.desc ? `<div class="epg-item-desc">${esc(p.desc)}</div>` : ''}
+        ${badge}
+      </div>
+      ${playIcon}
+    </div>`;
+  }).join('');
+
+  document.getElementById('epg-body').innerHTML = outdatedBanner + html;
+
+  // Scroll to current
+  requestAnimationFrame(() => {
+    const cur = document.querySelector('.epg-item.current');
+    if (cur) cur.scrollIntoView({ block: 'center' });
+  });
+}
+
+function renderTimeshiftBtns() {
+  const btns = [-30, -60, -90, -120, -180, -300, -600];
+  document.getElementById('ts-btns').innerHTML = btns.map(m => {
+    const label = Math.abs(m) >= 60 ? `${Math.abs(m)/60}h` : `${Math.abs(m)}min`;
+    const startTs = Date.now() + m * 60000;
+    const stopTs  = Date.now();
+    return `<button class="ts-btn" onclick="playCatchup('${currentChannel?.url||''}',${startTs},${stopTs})">-${label}</button>`;
+  }).join('');
+}
+
+function closeEPG() {
+  document.getElementById('epg-backdrop').classList.remove('show');
+  document.getElementById('epg-panel').classList.remove('show');
+}
+
+// ══ Groups drawer ══════════════════════════════════════════
+document.getElementById('btn-groups').addEventListener('click', () => {
+  document.getElementById('groups-overlay').classList.add('show');
+});
+function closeGroups(e) {
+  if (e && e.target !== document.getElementById('groups-overlay')) return;
+  document.getElementById('groups-overlay').classList.remove('show');
+}
+
+// ══ Search ══════════════════════════════════════════════════
+document.getElementById('search').addEventListener('input', e => {
+  searchQ = e.target.value.trim();
+  renderChannels();
+});
+
+// ══ Utils ═══════════════════════════════════════════════════
+function esc(t) { return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+// ══ EPG Update ══════════════════════════════════════════════
+let epgUpdatePoll = null;
+
+async function startEPGUpdate() {
+  const btn = document.getElementById('btn-epg-update');
+  const bar = document.getElementById('epg-update-bar');
+  btn.disabled = true; btn.textContent = '⏳ EPG';
+  bar.style.display = 'flex';
+  document.getElementById('epg-update-msg').textContent = 'Łączenie…';
+  document.getElementById('epg-update-pct').textContent = '';
+
+  try {
+    await fetch('/panel-api/epg/update', { method: 'POST' });
+  } catch(e) { showEPGUpdateResult('Błąd: ' + e.message, false); return; }
+
+  if (epgUpdatePoll) clearInterval(epgUpdatePoll);
+  epgUpdatePoll = setInterval(async () => {
+    try {
+      const r = await fetch('/panel-api/epg/update-status');
+      const s = await r.json();
+      document.getElementById('epg-update-msg').textContent = s.msg || '…';
+      document.getElementById('epg-update-pct').textContent = s.progress ? s.progress + '%' : '';
+      if (s.state === 'done') {
+        clearInterval(epgUpdatePoll); epgUpdatePoll = null;
+        epgLoaded = {}; // reset cached EPG
+        showEPGUpdateResult('✓ EPG zaktualizowane!', true);
+        if (currentChannel) openEPG(); // reload EPG for current channel
+      } else if (s.state === 'error') {
+        clearInterval(epgUpdatePoll); epgUpdatePoll = null;
+        showEPGUpdateResult('✗ Błąd: ' + s.msg, false);
+      }
+    } catch(_) {}
+  }, 1500);
+}
+
+function showEPGUpdateResult(msg, ok) {
+  const btn = document.getElementById('btn-epg-update');
+  const bar = document.getElementById('epg-update-bar');
+  btn.disabled = false; btn.textContent = '↻ EPG';
+  bar.style.background = ok ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)';
+  document.getElementById('epg-update-msg').textContent = msg;
+  document.getElementById('epg-update-msg').style.color = ok ? 'var(--green)' : 'var(--red)';
+  document.getElementById('epg-update-pct').textContent = '';
+  setTimeout(() => { bar.style.display = 'none'; bar.style.background = ''; document.getElementById('epg-update-msg').style.color = ''; }, 3000);
+}
+
+// ══ Start ═══════════════════════════════════════════════════
+init();
+</script>
+</body>
+</html>

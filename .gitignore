@@ -1,0 +1,22 @@
+# === CREDENTIALS & SECRETS ===
+config.js
+passwords&API.txt
+n8n_config.json
+sessions.json
+
+# === USER/RUNTIME DATA ===
+forms_config.json
+wf_bartnik.json
+wf_current.json
+
+# === LOGS ===
+*.log
+logs/
+public/bat_started.txt
+public/bat_test.log
+public/bat_test_err.log
+public/env_test.txt
+public/comfy_panel.log
+
+# === NODE ===
+node_modules/

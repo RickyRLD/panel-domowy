@@ -1,0 +1,2443 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel Domowy</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card2: #273549;
+    --accent: #3b82f6;
+    --accent2: #60a5fa;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --border: #334155;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+    --radius: 16px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.3);
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .header-icon { font-size: 26px; }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: var(--text);
+  }
+
+  h1 span {
+    color: var(--accent2);
+  }
+
+  .clock-block {
+    text-align: center;
+  }
+
+  #clock-time {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 1px;
+    line-height: 1;
+  }
+
+  #clock-date {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .status-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background 0.4s;
+    flex-shrink: 0;
+  }
+
+  .dot.online { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .dot.offline { background: var(--red); box-shadow: 0 0 6px rgba(239,68,68,0.4); }
+  .dot.loading { background: var(--yellow); animation: pulse 1s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ── Main Grid ── */
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto;
+    gap: 20px;
+    padding: 24px 28px;
+    max-width: 1400px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; padding: 16px; }
+  }
+
+  @media (max-width: 600px) {
+    header { padding: 10px 14px; gap: 10px; }
+    h1 { font-size: 17px; }
+    .status-bar { gap: 8px; }
+    .status-item span { display: none; }
+    #clock-time { font-size: 22px; }
+    #clock-date { font-size: 10px; }
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    box-shadow: var(--shadow);
+    transition: opacity 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card.fading { opacity: 0.4; }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title .icon { font-size: 16px; }
+
+  .spinner {
+    width: 20px; height: 20px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    display: inline-block;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Weather Card ── */
+  .weather-current {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .weather-icon-big { font-size: 64px; line-height: 1; }
+
+  .weather-main { flex: 1; }
+
+  .weather-temp {
+    font-size: 52px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  .weather-temp sup { font-size: 24px; font-weight: 400; color: var(--muted); }
+
+  .weather-feels {
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .weather-wind {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .weather-desc {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--accent2);
+    margin-top: 6px;
+  }
+
+  .forecast-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .forecast-day {
+    background: var(--card2);
+    border-radius: 12px;
+    padding: 12px 8px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+
+  .forecast-day .day-name {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .forecast-day .day-icon { font-size: 24px; margin-bottom: 6px; }
+
+  .forecast-day .day-temps {
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  .forecast-day .day-max { font-weight: 700; color: var(--yellow); }
+  .forecast-day .day-min { color: var(--muted); }
+
+  /* ── Quick Links Card ── */
+  .links-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .link-tile {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    text-decoration: none;
+    color: var(--text);
+    transition: background 0.2s, border-color 0.2s, transform 0.15s;
+    position: relative;
+  }
+
+  .link-tile:hover {
+    background: #2d3f57;
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .link-tile .tile-icon { font-size: 32px; }
+  .link-tile .tile-name { font-size: 13px; font-weight: 600; text-align: center; }
+  .link-tile .tile-status {
+    position: absolute;
+    top: 10px; right: 10px;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+  }
+  .link-tile .tile-status.online { background: var(--green); }
+  .link-tile .tile-status.offline { background: var(--red); }
+
+  /* ── HA Card ── */
+  .ha-section { margin-bottom: 16px; }
+
+  .ha-section-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ha-lights-summary {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--yellow);
+    line-height: 1;
+  }
+
+  .ha-lights-summary span { font-size: 16px; font-weight: 400; color: var(--muted); }
+
+  .lights-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+    max-height: 160px;
+    overflow-y: auto;
+  }
+
+  .light-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card2);
+    border-radius: 8px;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .light-name { font-size: 13px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .light-state { font-size: 11px; color: var(--muted); }
+  .light-state.on { color: var(--yellow); }
+
+  .btn-toggle {
+    background: var(--border);
+    border: none;
+    border-radius: 6px;
+    color: var(--text);
+    padding: 4px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+
+  .btn-toggle:hover { background: var(--accent); }
+
+  .sensor-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 120px;
+    overflow-y: auto;
+  }
+
+  .sensor-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card2);
+    border-radius: 8px;
+    padding: 8px 12px;
+  }
+
+  .sensor-name { font-size: 13px; color: var(--muted); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sensor-value { font-size: 16px; font-weight: 700; color: var(--accent2); }
+
+  .auto-count {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--green);
+  }
+
+  .auto-count span { font-size: 15px; font-weight: 400; color: var(--muted); }
+
+  /* ── Weather Location ── */
+  .weather-loc-bar {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .weather-loc-name { font-size: 13px; color: var(--muted); flex: 1; }
+  .btn-locate {
+    background: none; border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); padding: 4px 10px; font-size: 12px; cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-locate:hover { background: var(--card-bg); }
+
+  /* ── News Card ── */
+  .news-topics {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; align-items: center;
+  }
+  .news-topic-chip {
+    background: var(--accent); color: #fff; border-radius: 12px;
+    padding: 3px 10px; font-size: 12px; display: flex; align-items: center; gap: 4px;
+  }
+  .news-topic-chip .chip-del {
+    cursor: pointer; opacity: 0.7; font-size: 11px; line-height: 1;
+  }
+  .news-topic-chip .chip-del:hover { opacity: 1; }
+  .news-add-topic {
+    display: flex; gap: 6px;
+  }
+  .news-add-topic input {
+    flex: 1; background: var(--input-bg,#1e293b); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); padding: 4px 10px; font-size: 13px;
+    min-width: 0;
+  }
+  .news-add-topic button {
+    background: var(--accent); border: none; border-radius: 8px; color: #fff;
+    padding: 4px 12px; font-size: 13px; cursor: pointer;
+  }
+  .news-articles { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .news-article {
+    display: flex; flex-direction: column; gap: 2px;
+    border-bottom: 1px solid var(--border); padding-bottom: 10px;
+  }
+  .news-article:last-child { border-bottom: none; padding-bottom: 0; }
+  .news-article a {
+    color: var(--text); font-size: 14px; font-weight: 600; text-decoration: none;
+    line-height: 1.3;
+  }
+  .news-article a:hover { color: var(--accent); }
+  .news-article .na-meta { font-size: 11px; color: var(--muted); }
+  .news-empty { color: var(--muted); font-size: 13px; text-align: center; padding: 20px 0; }
+  .news-placeholder {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; min-height: 180px; gap: 14px; color: var(--muted);
+  }
+  .news-placeholder .news-icon { font-size: 48px; opacity: 0.5; }
+  .news-placeholder p { font-size: 14px; }
+
+  .btn-refresh {
+    background: var(--accent);
+    border: none;
+    border-radius: 8px;
+    color: white;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+  }
+
+  .btn-refresh:hover { background: #2563eb; transform: translateY(-1px); }
+
+  /* ── Assistant Card ── */
+  .assistant-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 100%;
+  }
+
+  .chat-messages {
+    flex: 1;
+    min-height: 220px;
+    max-height: 340px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 4px;
+  }
+
+  .chat-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 160px;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .chat-empty .ai-icon { font-size: 36px; opacity: 0.5; }
+
+  .chat-msg {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 90%;
+  }
+
+  .chat-msg.user { align-self: flex-end; align-items: flex-end; }
+  .chat-msg.claude { align-self: flex-start; align-items: flex-start; }
+
+  .chat-bubble {
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-size: 13px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .chat-msg.user .chat-bubble {
+    background: var(--accent);
+    color: white;
+    border-bottom-right-radius: 4px;
+  }
+
+  .chat-msg.claude .chat-bubble {
+    background: var(--card2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+  }
+
+  .chat-label {
+    font-size: 10px;
+    color: var(--muted);
+    padding: 0 4px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .chat-typing {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 14px;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    border-bottom-left-radius: 4px;
+    align-self: flex-start;
+  }
+
+  .typing-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--muted);
+    animation: typing-bounce 1.2s infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes typing-bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+    30% { transform: translateY(-5px); opacity: 1; }
+  }
+
+  .chat-input-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .chat-input {
+    flex: 1;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 14px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .chat-input:focus { border-color: var(--accent); }
+  .chat-input::placeholder { color: var(--muted); }
+  .chat-input:disabled { opacity: 0.5; }
+
+  .btn-send {
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    padding: 10px 16px;
+    font-size: 18px;
+    cursor: pointer;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+
+  .btn-send:hover:not(:disabled) { background: #2563eb; }
+  .btn-send:disabled { opacity: 0.5; cursor: default; }
+
+  .n8n-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card2);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    border: 1px solid var(--border);
+  }
+
+  /* ── Settings Card ── */
+  .settings-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--card2);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .setting-label {
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Toggle Switch */
+  .toggle-switch {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  .toggle-switch input { opacity: 0; width: 0; height: 0; }
+
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: var(--border);
+    border-radius: 24px;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+
+  .toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 18px; height: 18px;
+    left: 3px; top: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.3s;
+  }
+
+  .toggle-switch input:checked + .toggle-slider { background: var(--accent); }
+  .toggle-switch input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+  .info-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .badge {
+    background: var(--accent);
+    color: white;
+    border-radius: 6px;
+    padding: 2px 9px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .badge.green { background: #166534; color: var(--green); }
+  .badge.grey { background: var(--card2); color: var(--muted); border: 1px solid var(--border); }
+
+  /* ── Scrollbars ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  /* ── Chat History ── */
+  .chat-history-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .chat-select {
+    flex: 1;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 12px;
+    padding: 5px 8px;
+    outline: none;
+    cursor: pointer;
+    min-width: 0;
+  }
+
+  .chat-select:focus { border-color: var(--accent); }
+
+  .btn-new-chat {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--accent2);
+    font-size: 18px;
+    padding: 3px 8px;
+    cursor: pointer;
+    flex-shrink: 0;
+    line-height: 1;
+    transition: background 0.2s;
+  }
+  .btn-new-chat:hover { background: var(--border); }
+
+  .btn-del-chat {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 15px;
+    padding: 3px 7px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .btn-del-chat:hover { color: var(--red); border-color: var(--red); }
+
+  /* ── Misc ── */
+  .empty-state { color: var(--muted); font-size: 13px; text-align: center; padding: 20px 0; }
+
+  .ngrok-url {
+    font-size: 11px;
+    color: var(--accent2);
+    word-break: break-all;
+    font-family: monospace;
+  }
+
+  .last-update {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+    margin-top: 8px;
+  }
+
+  /* ── HA Widgets ── */
+  .widgets-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+  }
+  .w-tile {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 10px 10px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 80px;
+    transition: border-color 0.2s;
+  }
+  .w-tile.w-on { border-color: var(--accent); }
+  .w-tile.w-unavailable { opacity: 0.45; pointer-events: none; }
+  .w-tile.w-unavailable .w-remove,
+  .w-tile.w-unavailable .w-pencil-btn,
+  .w-tile.w-unavailable .w-move-btn { pointer-events: auto; }
+  .w-name {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .w-val {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--text);
+  }
+  .w-val.big { font-size: 26px; }
+  .w-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .w-btns { display: flex; gap: 5px; margin-top: 3px; }
+  .w-btn {
+    background: var(--border);
+    border: none;
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 11px;
+    padding: 5px 8px;
+    cursor: pointer;
+    flex: 1;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  .w-btn:hover:not(:disabled) { background: #3a5068; }
+  .w-btn.primary { background: var(--accent); }
+  .w-btn.primary:hover { background: #2563eb; }
+  .w-btn:disabled { opacity: 0.4; cursor: default; }
+  .w-remove {
+    position: absolute;
+    top: 4px; right: 5px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+    display: none;
+    padding: 2px 4px;
+  }
+  .w-remove:hover { color: var(--red); }
+  .edit-widgets .w-remove { display: block; }
+  .w-spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 8px auto;
+  }
+  .btn-edit-widgets {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    padding: 4px 10px;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .btn-edit-widgets.active { color: var(--accent2); border-color: var(--accent); }
+  .btn-add-widget {
+    background: var(--accent);
+    border: none;
+    border-radius: 8px;
+    color: white;
+    font-size: 12px;
+    padding: 4px 12px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .w-select {
+    width: 100%;
+    background: var(--border);
+    border: none;
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 11px;
+    padding: 5px 6px;
+    margin-top: 3px;
+    cursor: pointer;
+    outline: none;
+  }
+
+  /* ── Widget Edit Controls ── */
+  .w-edit-row {
+    display: none; gap: 4px; margin-top: 4px;
+  }
+  .edit-widgets .w-edit-row { display: flex; }
+  .w-move-btn {
+    background: var(--border); border: none; border-radius: 5px;
+    color: var(--text); font-size: 14px; width: 28px; height: 26px;
+    cursor: pointer; flex-shrink: 0; transition: background 0.15s;
+  }
+  .w-move-btn:hover:not(:disabled) { background: var(--accent); }
+  .w-move-btn:disabled { opacity: 0.25; cursor: default; }
+  .w-pencil-btn {
+    background: var(--border); border: none; border-radius: 5px;
+    color: var(--accent2); font-size: 11px; flex: 1; height: 26px;
+    cursor: pointer; transition: background 0.15s;
+  }
+  .w-pencil-btn:hover { background: var(--accent); color: white; }
+
+  /* ── Widget Edit Dialog ── */
+  .wedit-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 402; }
+  .wedit-backdrop.show { display: block; }
+  .wedit-modal {
+    display: none; position: fixed; top: 50%; left: 50%;
+    transform: translate(-50%, -50%); z-index: 403;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; width: min(380px, 95vw);
+    flex-direction: column; box-shadow: 0 12px 48px rgba(0,0,0,0.7);
+  }
+  .wedit-modal.show { display: flex; }
+  .wedit-field { display: flex; flex-direction: column; gap: 4px; }
+  .wedit-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .wedit-input {
+    background: var(--card2); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); font-size: 13px;
+    padding: 8px 10px; outline: none; transition: border-color 0.2s;
+  }
+  .wedit-input:focus { border-color: var(--accent); }
+  .wedit-input::placeholder { color: var(--muted); }
+
+  /* ── Panel Reorder ── */
+  .panel-reorder-bar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px 8px; margin: -6px -6px 12px;
+    background: rgba(59,130,246,0.08); border-radius: 10px 10px 0 0;
+    border-bottom: 1px solid rgba(59,130,246,0.2);
+  }
+  .panel-move-btn {
+    background: var(--card2); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text); font-size: 14px;
+    width: 28px; height: 28px; cursor: pointer; flex-shrink: 0;
+    transition: background 0.15s;
+  }
+  .panel-move-btn:hover:not(:disabled) { background: var(--accent); }
+  .panel-move-btn:disabled { opacity: 0.25; cursor: default; }
+  .panel-reorder-label { font-size: 11px; color: var(--accent2); flex: 1; text-align: center; font-weight: 600; }
+
+  /* ── Widget Picker Modal ── */
+  .picker-backdrop {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.65);
+    z-index: 400;
+  }
+  .picker-backdrop.show { display: block; }
+  .picker-modal {
+    display: none;
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 401;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: min(500px, 96vw);
+    max-height: min(80vh, 640px);
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 12px 48px rgba(0,0,0,0.7);
+  }
+  .picker-modal.show { display: flex; }
+  .picker-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .picker-search {
+    width: 100%; background: var(--card2); border: none;
+    border-bottom: 1px solid var(--border);
+    color: var(--text); font-size: 14px; padding: 11px 16px; outline: none; flex-shrink: 0;
+  }
+  .picker-search::placeholder { color: var(--muted); }
+  .picker-list { overflow-y: auto; flex: 1; }
+  .picker-group-header {
+    padding: 7px 16px; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.7px;
+    color: var(--muted); background: var(--card);
+    position: sticky; top: 0; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    user-select: none;
+  }
+  .picker-group-header:hover { color: var(--text); }
+  .picker-group-header .pg-arrow { font-size: 10px; transition: transform 0.2s; }
+  .picker-group-header.collapsed .pg-arrow { transform: rotate(-90deg); }
+  .picker-entity {
+    display: flex; flex-direction: column;
+    padding: 9px 16px 9px 26px;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    transition: background 0.12s;
+  }
+  .picker-entity:hover { background: var(--card2); }
+  .picker-entity .pe-name { font-size: 13px; font-weight: 500; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .picker-entity .pe-state { font-size: 11px; color: var(--accent2); background: rgba(59,130,246,0.1); border-radius: 4px; padding: 1px 5px; }
+  .picker-entity .pe-id { font-size: 10px; color: var(--muted); margin-top: 1px; font-family: monospace; }
+  .picker-entity.already-added { opacity: 0.35; pointer-events: none; }
+  .picker-empty { padding: 30px; text-align: center; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ HEADER ═══════════ -->
+<header>
+  <div class="header-left">
+    <span class="header-icon">🏡</span>
+    <h1>Panel <span>Domowy</span></h1>
+  </div>
+
+  <div class="clock-block">
+    <div id="clock-time">--:--:--</div>
+    <div id="clock-date">Ładowanie...</div>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-item">
+      <div class="dot loading" id="dot-n8n"></div>
+      <span>n8n</span>
+    </div>
+    <div class="status-item">
+      <div class="dot loading" id="dot-ha"></div>
+      <span>HA</span>
+    </div>
+    <div class="status-item">
+      <div class="dot loading" id="dot-comfy"></div>
+      <span>ComfyUI</span>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════ MAIN GRID ═══════════ -->
+<main>
+
+  <!-- 1. POGODA -->
+  <div class="card" id="card-weather">
+    <div class="card-header">
+      <div class="card-title"><span class="icon">🌤</span> Pogoda</div>
+      <div id="weather-update" class="last-update"></div>
+    </div>
+    <div class="weather-loc-bar">
+      <span class="weather-loc-name" id="weather-loc-name">Warszawa</span>
+      <button class="btn-locate" onclick="locateWeather()">📍 Lokalizuj mnie</button>
+    </div>
+    <div id="weather-content">
+      <div style="display:flex;justify-content:center;padding:40px 0">
+        <div class="spinner"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. SZYBKI DOSTĘP -->
+  <div class="card" id="card-links">
+    <div class="card-header">
+      <div class="card-title"><span class="icon">🔗</span> Szybki dostęp</div>
+    </div>
+    <div class="links-grid">
+      <a class="link-tile" href="https://gcgcx4mo2tjzp18t17lsdrlbchvrqjgk.ui.nabu.casa" target="_blank">
+        <div class="tile-status" id="tile-ha-status"></div>
+        <div class="tile-icon">🏠</div>
+        <div class="tile-name">Home Assistant</div>
+      </a>
+      <a class="link-tile" href="/n8n/" target="_blank">
+        <div class="tile-status" id="tile-n8n-status"></div>
+        <div class="tile-icon">🔧</div>
+        <div class="tile-name">n8n</div>
+      </a>
+      <a class="link-tile" href="/comfyui/" target="_blank">
+        <div class="tile-status" id="tile-comfy-status"></div>
+        <div class="tile-icon">🎨</div>
+        <div class="tile-name" id="comfy-tile-label">ComfyUI</div>
+      </a>
+      <a class="link-tile" href="/iptv.html">
+        <div class="tile-status" style="background:var(--green)"></div>
+        <div class="tile-icon">📺</div>
+        <div class="tile-name">IPTV</div>
+      </a>
+      <a class="link-tile" id="tile-claude-vscode" href="https://claude.ai" target="_blank">
+        <div class="tile-status" style="background:var(--accent)"></div>
+        <div class="tile-icon">🤖</div>
+        <div class="tile-name">Claude / VS Code</div>
+      </a>
+    </div>
+  </div>
+
+  <!-- 3. HOME ASSISTANT -->
+  <div class="card" id="card-ha">
+    <div class="card-header">
+      <div class="card-title"><span class="icon">🏠</span> Home Assistant</div>
+      <div id="ha-update" class="last-update"></div>
+    </div>
+    <div id="ha-content">
+      <div style="display:flex;justify-content:center;padding:40px 0">
+        <div class="spinner"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. WIADOMOŚCI -->
+  <div class="card" id="card-news">
+    <div class="card-header">
+      <div class="card-title"><span class="icon">📰</span> Wiadomości</div>
+      <button class="btn-refresh" onclick="fetchNews()">Odśwież</button>
+    </div>
+    <div id="news-topics-bar" class="news-topics"></div>
+    <div class="news-add-topic">
+      <input id="news-topic-input" type="text" placeholder="Dodaj temat…" onkeydown="if(event.key==='Enter')addNewsTopic()">
+      <button onclick="addNewsTopic()">+</button>
+    </div>
+    <div id="news-content" class="news-articles"></div>
+  </div>
+
+  <!-- 5. ASYSTENT -->
+  <div class="card" id="card-assistant">
+    <div class="card-header">
+      <div class="card-title"><span class="icon">🤖</span> Claude Code</div>
+    </div>
+    <div class="assistant-body">
+      <div class="chat-history-bar">
+        <button class="btn-new-chat" id="btn-new-chat" title="Nowy chat">＋</button>
+        <select class="chat-select" id="chat-select"></select>
+        <button class="btn-del-chat" id="btn-del-chat" title="Usuń ten chat">🗑</button>
+      </div>
+      <div class="chat-messages" id="chat-messages">
+        <div class="chat-empty" id="chat-empty">
+          <div class="ai-icon">💬</div>
+          <span>Napisz pytanie lub komendę do Claude Code</span>
+        </div>
+      </div>
+      <div class="chat-input-row">
+        <input class="chat-input" type="text" placeholder="Napisz pytanie lub komendę..." id="chat-input" autocomplete="off">
+        <button class="btn-send" id="btn-send" title="Wyślij (Enter)">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. USTAWIENIA -->
+  <div class="card" id="card-settings">
+    <div class="card-header">
+      <div class="card-title"><span class="icon">⚙️</span> Ustawienia</div>
+      <button class="btn-edit-widgets" id="btn-panel-reorder" onclick="togglePanelReorder()" title="Zmień kolejność modułów">🔃 Kolejność</button>
+    </div>
+    <div class="settings-list">
+      <div class="setting-row">
+        <span class="setting-label">📨 Powiadomienia Telegram</span>
+        <label class="toggle-switch">
+          <input type="checkbox" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">🌅 Poranny Briefing</span>
+        <label class="toggle-switch">
+          <input type="checkbox" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">🎨 ComfyUI (uruchom/zatrzymaj)</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="comfy-toggle-chk" onchange="toggleComfyFromSwitch(this.checked)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+    <div class="setting-row" style="margin-top:14px;flex-wrap:wrap;gap:8px">
+      <span class="setting-label">📧 Odbiorca formularzy (Bartnik)</span>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input type="email" id="forms-recipient-input" style="background:#0f172a;border:1px solid #334155;border-radius:8px;color:#f1f5f9;padding:6px 10px;font-size:13px;width:220px" placeholder="email@example.com">
+        <button onclick="saveFormsRecipient()" style="padding:6px 12px;background:#3b82f6;color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer">Zapisz</button>
+      </div>
+    </div>
+    <div class="info-row" style="margin-top:12px">
+      <span>ngrok URL</span>
+      <span class="ngrok-url">feodal-unenigmatic-ewa.ngrok-free.dev</span>
+    </div>
+    <div class="info-row">
+      <span>n8n wersja</span>
+      <span class="badge" id="n8n-version-badge">–</span>
+    </div>
+    <div class="info-row">
+      <span>Serwer Panel</span>
+      <span class="badge green">:8080</span>
+    </div>
+  </div>
+
+  <!-- 7. WIDGETY HA -->
+  <div class="card" id="card-widgets" style="grid-column:1/-1">
+    <div class="card-header">
+      <div class="card-title"><span class="icon">🎛️</span> Widgety HA</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn-add-widget" id="btn-add-widget" onclick="openWidgetPicker()" style="display:none">＋ Dodaj</button>
+        <button class="btn-edit-widgets" id="btn-edit-widgets" onclick="toggleEditWidgets()">✏️ Edytuj</button>
+      </div>
+    </div>
+    <div class="widgets-grid" id="widgets-grid">
+      <div class="empty-state">Kliknij ✏️ Edytuj, aby dodać widgety z Home Assistant</div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ════════════════════════════════════════════════════════════
+//  KONFIGURACJA
+// ════════════════════════════════════════════════════════════
+const REFRESH_INTERVAL = 30_000; // 30s
+
+// ════════════════════════════════════════════════════════════
+//  POMOCNICZE
+// ════════════════════════════════════════════════════════════
+const PLDays = ['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
+const PLDaysShort = ['Niedz','Pon','Wt','Śr','Czw','Pt','Sob'];
+const PLMonths = ['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function formatTime(d) {
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function formatDate(d) {
+  return `${PLDays[d.getDay()]}, ${d.getDate()} ${PLMonths[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock-time').textContent = formatTime(now);
+  document.getElementById('clock-date').textContent = formatDate(now);
+}
+
+function nowLabel() {
+  const d = new Date();
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function setDot(id, state) {
+  // state: 'online' | 'offline' | 'loading'
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.className = 'dot ' + state;
+}
+
+// ════════════════════════════════════════════════════════════
+//  STATUS
+// ════════════════════════════════════════════════════════════
+async function fetchStatus() {
+  try {
+    const r = await fetch('/panel-api/status');
+    if (r.status === 401 || r.redirected) { window.location.href = '/login'; return; }
+    const d = await r.json();
+
+    const set = (dotId, tileId, val) => {
+      setDot(dotId, val ? 'online' : 'offline');
+      const tile = document.getElementById(tileId);
+      if (tile) tile.className = 'tile-status ' + (val ? 'online' : 'offline');
+    };
+
+    set('dot-n8n', 'tile-n8n-status', d.n8n);
+    set('dot-ha', 'tile-ha-status', d.ha);
+    set('dot-comfy', 'tile-comfy-status', d.comfy);
+
+    // n8n version (try /rest/settings)
+    if (d.n8n) {
+      try {
+        const vr = await fetch('/rest/settings');
+        const vd = await vr.json();
+        const ver = vd.versionCli || vd.n8nVersion || '✓';
+        document.getElementById('n8n-version-badge').textContent = ver;
+      } catch(_) {
+        document.getElementById('n8n-version-badge').textContent = 'online';
+      }
+    } else {
+      document.getElementById('n8n-version-badge').textContent = 'offline';
+    }
+  } catch (e) {
+    ['dot-n8n','dot-ha','dot-comfy'].forEach(id => setDot(id, 'offline'));
+    console.error('Status fetch failed:', e);
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+//  POGODA – KODY
+// ════════════════════════════════════════════════════════════
+function weatherDesc(code) {
+  if (code === 0) return 'Bezchmurnie';
+  if (code <= 3) return 'Częściowe zachmurzenie';
+  if (code <= 9) return 'Zamglenie';
+  if (code <= 19) return 'Opad';
+  if (code <= 29) return 'Burza';
+  if (code <= 39) return 'Zamieć';
+  if (code <= 49) return 'Mgła';
+  if (code <= 59) return 'Mżawka';
+  if (code <= 69) return 'Deszcz';
+  if (code <= 79) return 'Śnieg';
+  if (code <= 84) return 'Deszcz ze śniegiem';
+  if (code <= 94) return 'Burza';
+  return 'Gwałtowna burza';
+}
+
+function weatherEmoji(code) {
+  if (code === 0) return '☀️';
+  if (code <= 2) return '🌤️';
+  if (code <= 3) return '☁️';
+  if (code <= 9) return '🌫️';
+  if (code <= 49) return '🌫️';
+  if (code <= 59) return '🌦️';
+  if (code <= 69) return '🌧️';
+  if (code <= 79) return '❄️';
+  if (code <= 84) return '🌨️';
+  return '⛈️';
+}
+
+// ════════════════════════════════════════════════════════════
+//  POGODA – FETCH
+// ════════════════════════════════════════════════════════════
+// ── Weather location ──────────────────────────────────────
+let weatherLoc = JSON.parse(localStorage.getItem('weather_loc') || 'null');
+
+function locateWeather() {
+  if (!navigator.geolocation) return alert('Geolokalizacja niedostępna');
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    weatherLoc = { lat: pos.coords.latitude, lon: pos.coords.longitude, name: null };
+    // reverse geocode with open-meteo geocoding
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${weatherLoc.lat}&lon=${weatherLoc.lon}&format=json`);
+      const d = await r.json();
+      weatherLoc.name = d.address.city || d.address.town || d.address.village || d.address.county || 'Twoja lokalizacja';
+    } catch (_) {
+      weatherLoc.name = 'Twoja lokalizacja';
+    }
+    localStorage.setItem('weather_loc', JSON.stringify(weatherLoc));
+    document.getElementById('weather-loc-name').textContent = weatherLoc.name;
+    fetchWeather();
+  }, () => alert('Brak dostępu do lokalizacji'));
+}
+
+async function fetchWeather() {
+  if (weatherLoc && weatherLoc.name) {
+    document.getElementById('weather-loc-name').textContent = weatherLoc.name;
+  }
+  const el = document.getElementById('weather-content');
+  try {
+    const locParam = weatherLoc ? `?lat=${weatherLoc.lat}&lon=${weatherLoc.lon}` : '';
+    const r = await fetch('/panel-api/weather' + locParam);
+    if (r.status === 401 || r.redirected) { window.location.href = '/login'; return; }
+    const d = await r.json();
+    const c = d.current;
+    const daily = d.daily;
+
+    // Current
+    const tempInt = Math.round(c.temperature_2m);
+    const feelsInt = Math.round(c.apparent_temperature);
+    const wind = Math.round(c.windspeed_10m);
+    const code = c.weathercode;
+
+    // Forecast
+    let forecastHTML = '';
+    for (let i = 0; i < 5; i++) {
+      const dateStr = daily.time[i];
+      const dateObj = new Date(dateStr + 'T12:00:00');
+      const dayName = i === 0 ? 'Dziś' : (i === 1 ? 'Jutro' : PLDaysShort[dateObj.getDay()]);
+      const dCode = daily.weathercode[i];
+      const max = Math.round(daily.temperature_2m_max[i]);
+      const min = Math.round(daily.temperature_2m_min[i]);
+      forecastHTML += `
+        <div class="forecast-day">
+          <div class="day-name">${dayName}</div>
+          <div class="day-icon">${weatherEmoji(dCode)}</div>
+          <div class="day-temps">
+            <span class="day-max">${max}°</span>
+            <br>
+            <span class="day-min">${min}°</span>
+          </div>
+        </div>`;
+    }
+
+    el.innerHTML = `
+      <div class="weather-current">
+        <div class="weather-icon-big">${weatherEmoji(code)}</div>
+        <div class="weather-main">
+          <div class="weather-temp">${tempInt}<sup>°C</sup></div>
+          <div class="weather-desc">${weatherDesc(code)}</div>
+          <div class="weather-feels">Odczuwalna: ${feelsInt}°C</div>
+          <div class="weather-wind">💨 Wiatr: ${wind} km/h</div>
+        </div>
+      </div>
+      <div class="forecast-row">${forecastHTML}</div>`;
+
+    document.getElementById('weather-update').textContent = `Aktualizacja: ${nowLabel()}`;
+  } catch (e) {
+    el.innerHTML = `<div class="empty-state">Błąd ładowania pogody</div>`;
+    console.error('Weather error:', e);
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+//  WIADOMOŚCI – NEWS
+// ════════════════════════════════════════════════════════════
+let newsKeywords = [];
+
+function renderNewsTopics() {
+  const bar = document.getElementById('news-topics-bar');
+  if (!bar) return;
+  bar.innerHTML = newsKeywords.map((k, i) =>
+    `<span class="news-topic-chip">${k}<span class="chip-del" onclick="removeNewsTopic(${i})" title="Usuń">✕</span></span>`
+  ).join('');
+}
+
+async function saveNewsKeywords() {
+  await fetch('/panel-api/news/keywords', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ keywords: newsKeywords })
+  });
+}
+
+async function removeNewsTopic(idx) {
+  newsKeywords.splice(idx, 1);
+  renderNewsTopics();
+  await saveNewsKeywords();
+  fetchNews();
+}
+
+async function addNewsTopic() {
+  const inp = document.getElementById('news-topic-input');
+  const val = inp.value.trim();
+  if (!val) return;
+  inp.value = '';
+  if (newsKeywords.includes(val)) return;
+  newsKeywords.push(val);
+  renderNewsTopics();
+  await saveNewsKeywords();
+  fetchNews();
+}
+
+async function fetchNews() {
+  const el = document.getElementById('news-content');
+  if (!el) return;
+  el.innerHTML = '<div class="news-empty">Ładowanie…</div>';
+  try {
+    const r = await fetch('/panel-api/news');
+    if (r.status === 401 || r.redirected) { window.location.href = '/login'; return; }
+    const d = await r.json();
+    // Sync keywords from server (n8n source of truth)
+    if (d.keywords && JSON.stringify(d.keywords) !== JSON.stringify(newsKeywords)) {
+      newsKeywords = d.keywords;
+      renderNewsTopics();
+    }
+    const arts = d.articles || [];
+    if (arts.length === 0) {
+      el.innerHTML = '<div class="news-empty">Brak artykułów dla wybranych tematów</div>';
+      return;
+    }
+    el.innerHTML = arts.map(a => {
+      const date = a.publishedAt ? new Date(a.publishedAt).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+      const src = a.source && a.source.name ? a.source.name : '';
+      return `<div class="news-article">
+        <a href="${a.url}" target="_blank" rel="noopener">${a.title || '(bez tytułu)'}</a>
+        <span class="na-meta">${src}${src && date ? ' · ' : ''}${date}</span>
+      </div>`;
+    }).join('');
+  } catch (e) {
+    el.innerHTML = '<div class="news-empty">Błąd ładowania wiadomości</div>';
+    console.error('News error:', e);
+  }
+}
+
+async function initNews() {
+  try {
+    const r = await fetch('/panel-api/news/keywords');
+    const d = await r.json();
+    newsKeywords = d.keywords || [];
+    renderNewsTopics();
+  } catch (_) {}
+  fetchNews();
+}
+
+// ════════════════════════════════════════════════════════════
+//  HOME ASSISTANT – FETCH
+// ════════════════════════════════════════════════════════════
+async function fetchHA() {
+  const el = document.getElementById('ha-content');
+  try {
+    const r = await fetch('/panel-api/ha');
+    if (r.status === 401 || r.redirected) { window.location.href = '/login'; return; }
+    const entities = await r.json();
+
+    const lights = entities.filter(e => e.entity_id.startsWith('light.'));
+    const sensors = entities.filter(e =>
+      e.entity_id.startsWith('sensor.') &&
+      (e.attributes.device_class === 'temperature' || e.attributes.device_class === 'humidity')
+    );
+    const automations = entities.filter(e => e.entity_id.startsWith('automation.'));
+    const lightsOn = lights.filter(e => e.state === 'on').length;
+
+    // Lights HTML
+    let lightsHTML = '';
+    if (lights.length === 0) {
+      lightsHTML = '<div class="empty-state">Brak świateł</div>';
+    } else {
+      const shown = lights.slice(0, 8);
+      lightsHTML = shown.map(l => {
+        const name = l.attributes.friendly_name || l.entity_id;
+        const isOn = l.state === 'on';
+        const shortId = l.entity_id;
+        return `
+          <div class="light-row">
+            <span class="light-name" title="${shortId}">${name}</span>
+            <span class="light-state ${isOn ? 'on' : ''}">${isOn ? '💡 Włączone' : '⚫ Wyłączone'}</span>
+            <button class="btn-toggle" onclick="toggleLight('${shortId}', this)">
+              ${isOn ? 'Wyłącz' : 'Włącz'}
+            </button>
+          </div>`;
+      }).join('');
+    }
+
+    // Sensors HTML
+    let sensorsHTML = '';
+    if (sensors.length === 0) {
+      sensorsHTML = '<div class="empty-state">Brak czujników</div>';
+    } else {
+      sensorsHTML = sensors.slice(0, 6).map(s => {
+        const name = s.attributes.friendly_name || s.entity_id;
+        const unit = s.attributes.unit_of_measurement || '';
+        const icon = s.attributes.device_class === 'temperature' ? '🌡️' : '💧';
+        return `
+          <div class="sensor-row">
+            <span class="sensor-name">${icon} ${name}</span>
+            <span class="sensor-value">${parseFloat(s.state).toFixed(1)} ${unit}</span>
+          </div>`;
+      }).join('');
+    }
+
+    // Automations
+    const autoOn = automations.filter(a => a.state === 'on').length;
+
+    el.innerHTML = `
+      <div class="ha-section">
+        <div class="ha-section-title">💡 Światła</div>
+        <div class="ha-lights-summary">${lightsOn} <span>/ ${lights.length} włączone</span></div>
+        <div class="lights-list">${lightsHTML}</div>
+      </div>
+
+      <div class="ha-section">
+        <div class="ha-section-title">🌡️ Czujniki</div>
+        <div class="sensor-list">${sensorsHTML}</div>
+      </div>
+
+      <div class="ha-section" style="margin-bottom:0">
+        <div class="ha-section-title">⚡ Automatyzacje</div>
+        <div class="auto-count">${autoOn} <span>/ ${automations.length} aktywnych</span></div>
+      </div>`;
+
+    document.getElementById('ha-update').textContent = `Aktualizacja: ${nowLabel()}`;
+  } catch (e) {
+    el.innerHTML = `<div class="empty-state">Błąd ładowania danych HA</div>`;
+    console.error('HA error:', e);
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+//  TOGGLE LIGHT
+// ════════════════════════════════════════════════════════════
+async function toggleLight(entityId, btn) {
+  const original = btn.textContent.trim();
+  btn.textContent = '…';
+  btn.disabled = true;
+  try {
+    await fetch(`/panel-api/ha/lights/toggle/${encodeURIComponent(entityId)}`);
+    await new Promise(r => setTimeout(r, 800));
+    await fetchHA();
+  } catch (e) {
+    btn.textContent = original;
+    btn.disabled = false;
+    console.error('Toggle error:', e);
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+//  AUTO-REFRESH Z FADE
+// ════════════════════════════════════════════════════════════
+async function refreshAll() {
+  const cards = document.querySelectorAll('.card');
+  cards.forEach(c => c.classList.add('fading'));
+
+  await Promise.allSettled([
+    fetchStatus(),
+    fetchWeather(),
+    fetchHA(),
+    updateComfyState(),
+  ]);
+
+  cards.forEach(c => c.classList.remove('fading'));
+}
+
+// ════════════════════════════════════════════════════════════
+//  COMFYUI TOGGLE
+// ════════════════════════════════════════════════════════════
+let comfyRunning = false;
+let comfyStarting = false;
+let comfyPollInterval = null;
+
+function setComfyUI(state) {
+  // state: 'online' | 'offline' | 'starting'
+  comfyRunning = state === 'online';
+  const chk = document.getElementById('comfy-toggle-chk');
+  const label = document.getElementById('comfy-tile-label');
+  const tile = document.getElementById('tile-comfy-status');
+  if (chk) chk.checked = comfyRunning || state === 'starting';
+  if (label) label.textContent = state === 'starting' ? 'ComfyUI ...' : comfyRunning ? 'ComfyUI ▶' : 'ComfyUI';
+  if (tile) tile.className = 'tile-status ' + (comfyRunning ? 'online' : state === 'starting' ? 'loading' : 'offline');
+  setDot('dot-comfy', comfyRunning ? 'online' : state === 'starting' ? 'loading' : 'offline');
+}
+
+async function updateComfyState() {
+  if (comfyStarting) return; // don't override during startup poll
+  try {
+    const r = await fetch('/panel-api/comfy/status');
+    const d = await r.json();
+    setComfyUI(d.running ? 'online' : 'offline');
+  } catch (_) {}
+}
+
+function startComfyPoll() {
+  if (comfyPollInterval) clearInterval(comfyPollInterval);
+  comfyPollInterval = setInterval(async () => {
+    try {
+      const r = await fetch('/panel-api/comfy/status');
+      const d = await r.json();
+      if (d.running) {
+        comfyStarting = false;
+        setComfyUI('online');
+        clearInterval(comfyPollInterval);
+        comfyPollInterval = null;
+      }
+    } catch (_) {}
+  }, 15000); // poll every 15s while starting
+  // Auto-stop poll after 5 min
+  setTimeout(() => {
+    if (comfyPollInterval) { clearInterval(comfyPollInterval); comfyPollInterval = null; comfyStarting = false; }
+  }, 300000);
+}
+
+async function toggleComfy() {
+  const starting = !comfyRunning;
+  try {
+    const endpoint = comfyRunning ? '/panel-api/comfy/stop' : '/panel-api/comfy/start';
+    await fetch(endpoint);
+    if (starting) {
+      comfyStarting = true;
+      setComfyUI('starting');
+      startComfyPoll();
+    } else {
+      comfyStarting = false;
+      if (comfyPollInterval) { clearInterval(comfyPollInterval); comfyPollInterval = null; }
+      setTimeout(updateComfyState, 2000);
+    }
+  } catch (e) { console.error(e); }
+}
+
+function toggleComfyFromSwitch(checked) {
+  comfyRunning = !checked;
+  toggleComfy();
+}
+
+// ════════════════════════════════════════════════════════════
+//  CLAUDE CODE CHAT + HISTORIA
+// ════════════════════════════════════════════════════════════
+const CHATS_KEY = 'panel_chats';
+const MAX_CHATS = 30;
+let chatBusy = false;
+let currentChatId = null;
+
+// ── LocalStorage helpers ──────────────────────────────────
+function loadChats() {
+  try { return JSON.parse(localStorage.getItem(CHATS_KEY)) || []; } catch(_) { return []; }
+}
+function saveChats(chats) {
+  localStorage.setItem(CHATS_KEY, JSON.stringify(chats));
+}
+function getChat(id) { return loadChats().find(c => c.id === id) || null; }
+function upsertChat(chat) {
+  let chats = loadChats().filter(c => c.id !== chat.id);
+  chats.unshift(chat); // newest first
+  if (chats.length > MAX_CHATS) chats = chats.slice(0, MAX_CHATS);
+  saveChats(chats);
+}
+function deleteChat(id) {
+  saveChats(loadChats().filter(c => c.id !== id));
+}
+function newChatId() { return 'c' + Date.now(); }
+function chatName(messages) {
+  const first = messages.find(m => m.role === 'user');
+  if (!first) return 'Nowy chat';
+  const txt = first.text.trim();
+  return txt.length > 40 ? txt.slice(0, 38) + '…' : txt;
+}
+
+// ── Dropdown ─────────────────────────────────────────────
+function renderChatSelect() {
+  const sel = document.getElementById('chat-select');
+  const chats = loadChats();
+  sel.innerHTML = '';
+  if (chats.length === 0) {
+    sel.innerHTML = '<option value="">— brak zapisanych chatów —</option>';
+    return;
+  }
+  chats.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id;
+    const d = new Date(c.ts);
+    const label = `${chatName(c.messages)}  (${d.toLocaleDateString('pl-PL', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})})`;
+    opt.textContent = label;
+    if (c.id === currentChatId) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+// ── Render messages from data ─────────────────────────────
+function renderMessages(messages) {
+  const container = document.getElementById('chat-messages');
+  container.innerHTML = '';
+  if (!messages || messages.length === 0) {
+    container.innerHTML = '<div class="chat-empty" id="chat-empty"><div class="ai-icon">💬</div><span>Napisz pytanie lub komendę do Claude Code</span></div>';
+    return;
+  }
+  messages.forEach(m => {
+    const el = document.createElement('div');
+    el.className = `chat-msg ${m.role}`;
+    const label = m.role === 'user' ? 'Ty' : 'Claude';
+    el.innerHTML = `<div class="chat-label">${label}</div><div class="chat-bubble">${escapeHtml(m.text)}</div>`;
+    container.appendChild(el);
+  });
+  container.scrollTop = container.scrollHeight;
+}
+
+// ── New chat ──────────────────────────────────────────────
+function startNewChat() {
+  currentChatId = newChatId();
+  renderMessages([]);
+  renderChatSelect();
+  document.getElementById('chat-input').focus();
+}
+
+// ── Load selected chat ────────────────────────────────────
+function loadSelectedChat() {
+  const id = document.getElementById('chat-select').value;
+  if (!id) return;
+  const chat = getChat(id);
+  if (!chat) return;
+  currentChatId = id;
+  renderMessages(chat.messages);
+}
+
+// ── Delete current chat ───────────────────────────────────
+function deleteCurrentChat() {
+  if (!currentChatId) return;
+  deleteChat(currentChatId);
+  startNewChat();
+}
+
+// ── Append message to DOM + save ─────────────────────────
+function appendMsg(role, text) {
+  const container = document.getElementById('chat-messages');
+  const empty = document.getElementById('chat-empty');
+  if (empty) empty.remove();
+
+  const el = document.createElement('div');
+  el.className = `chat-msg ${role}`;
+  const label = role === 'user' ? 'Ty' : 'Claude';
+  el.innerHTML = `<div class="chat-label">${label}</div><div class="chat-bubble">${escapeHtml(text)}</div>`;
+  container.appendChild(el);
+  container.scrollTop = container.scrollHeight;
+
+  // Persist
+  const chat = getChat(currentChatId) || { id: currentChatId, ts: Date.now(), messages: [] };
+  chat.messages.push({ role, text });
+  chat.ts = Date.now();
+  upsertChat(chat);
+  renderChatSelect();
+}
+
+function showTyping() {
+  const container = document.getElementById('chat-messages');
+  const empty = document.getElementById('chat-empty');
+  if (empty) empty.remove();
+  const el = document.createElement('div');
+  el.className = 'chat-msg claude';
+  el.id = 'chat-typing';
+  el.innerHTML = `<div class="chat-label">Claude</div><div class="chat-typing"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+  container.appendChild(el);
+  container.scrollTop = container.scrollHeight;
+}
+function hideTyping() { const el = document.getElementById('chat-typing'); if (el) el.remove(); }
+function escapeHtml(t) { return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function setChatBusy(busy) {
+  chatBusy = busy;
+  document.getElementById('chat-input').disabled = busy;
+  document.getElementById('btn-send').disabled = busy;
+}
+
+async function sendChatMessage() {
+  if (chatBusy) return;
+  const input = document.getElementById('chat-input');
+  const message = input.value.trim();
+  if (!message) return;
+  if (!currentChatId) currentChatId = newChatId();
+
+  input.value = '';
+  appendMsg('user', message);
+  setChatBusy(true);
+  showTyping();
+
+  try {
+    const r = await fetch('/panel-api/claude', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message }),
+    });
+    hideTyping();
+    const data = await r.json();
+    appendMsg('claude', r.ok ? (data.response || '(brak odpowiedzi)') : '⚠️ Błąd: ' + (data.error || r.status));
+  } catch (e) {
+    hideTyping();
+    appendMsg('claude', '⚠️ Błąd połączenia: ' + e.message);
+  } finally {
+    setChatBusy(false);
+    document.getElementById('chat-input').focus();
+  }
+}
+
+// ── Detect desktop → VS Code link ────────────────────────
+(function() {
+  const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+  if (!isMobile) {
+    const tile = document.getElementById('tile-claude-vscode');
+    if (tile) tile.href = 'vscode://';
+  }
+})();
+
+// ── Event listeners ───────────────────────────────────────
+document.getElementById('btn-send').addEventListener('click', sendChatMessage);
+document.getElementById('chat-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMessage(); }
+});
+document.getElementById('btn-new-chat').addEventListener('click', startNewChat);
+document.getElementById('btn-del-chat').addEventListener('click', deleteCurrentChat);
+document.getElementById('chat-select').addEventListener('change', loadSelectedChat);
+
+// ── Init chat ─────────────────────────────────────────────
+(function initChat() {
+  const chats = loadChats();
+  if (chats.length > 0) {
+    currentChatId = chats[0].id;
+    renderMessages(chats[0].messages);
+  } else {
+    currentChatId = newChatId();
+  }
+  renderChatSelect();
+})();
+
+// ════════════════════════════════════════════════════════════
+//  HA WIDGETY
+// ════════════════════════════════════════════════════════════
+const WIDGETS_KEY = 'ha_widgets';
+let widgetsEditMode = false;
+let widgetStates = {};
+
+function loadWidgets() {
+  try { return JSON.parse(localStorage.getItem(WIDGETS_KEY)) || []; } catch(_) { return []; }
+}
+function saveWidgets(arr) { localStorage.setItem(WIDGETS_KEY, JSON.stringify(arr)); }
+
+function toggleEditWidgets() {
+  widgetsEditMode = !widgetsEditMode;
+  const btn = document.getElementById('btn-edit-widgets');
+  const addBtn = document.getElementById('btn-add-widget');
+  const grid = document.getElementById('widgets-grid');
+  btn.classList.toggle('active', widgetsEditMode);
+  btn.textContent = widgetsEditMode ? '✔ Gotowe' : '✏️ Edytuj';
+  addBtn.style.display = widgetsEditMode ? '' : 'none';
+  grid.classList.toggle('edit-widgets', widgetsEditMode);
+}
+
+let allHAEntities = null;
+let pickerGroupState = {}; // domain → collapsed bool
+
+const DOMAIN_LABELS = {
+  light:'💡 Światła', switch:'🔌 Przełączniki', climate:'🌡️ Klimat / Grzejniki',
+  sensor:'📊 Czujniki', binary_sensor:'🔍 Czujniki binarne', cover:'🪟 Rolety / Zasłony',
+  media_player:'📺 Media', fan:'💨 Wentylatory', lock:'🔒 Zamki',
+  vacuum:'🤖 Odkurzacze', alarm_control_panel:'🚨 Alarm',
+  input_boolean:'☑️ Przełączniki wejściowe', input_number:'🔢 Liczby wejściowe',
+  input_select:'📋 Listy wyboru', number:'🔢 Liczby', select:'📋 Wybory',
+  button:'🔘 Przyciski', scene:'🎭 Sceny', script:'📜 Skrypty',
+  automation:'⚡ Automatyzacje', device_tracker:'📍 Śledzenie urządzeń',
+  person:'👤 Osoby', weather:'🌤️ Pogoda',
+};
+
+async function openWidgetPicker() {
+  document.getElementById('picker-backdrop').classList.add('show');
+  document.getElementById('picker-modal').classList.add('show');
+  document.getElementById('picker-search').value = '';
+  if (!allHAEntities) {
+    document.getElementById('picker-list').innerHTML = '<div class="picker-empty"><div class="spinner" style="margin:0 auto 10px"></div>Ładowanie encji z HA…</div>';
+    try {
+      const r = await fetch('/panel-api/ha');
+      if (r.ok) allHAEntities = await r.json();
+      else throw new Error('HTTP ' + r.status);
+    } catch(e) {
+      document.getElementById('picker-list').innerHTML = `<div class="picker-empty" style="color:var(--red)">Błąd ładowania: ${e.message}</div>`;
+      return;
+    }
+  }
+  renderPickerList();
+  setTimeout(() => document.getElementById('picker-search').focus(), 50);
+}
+
+function closeWidgetPicker() {
+  document.getElementById('picker-backdrop').classList.remove('show');
+  document.getElementById('picker-modal').classList.remove('show');
+}
+
+async function refreshPickerEntities() {
+  allHAEntities = null;
+  document.getElementById('picker-list').innerHTML = '<div class="picker-empty"><div class="spinner" style="margin:0 auto 10px"></div>Odświeżanie…</div>';
+  try {
+    const r = await fetch('/panel-api/ha');
+    if (r.ok) allHAEntities = await r.json();
+    else throw new Error('HTTP ' + r.status);
+  } catch(e) {
+    document.getElementById('picker-list').innerHTML = `<div class="picker-empty" style="color:var(--red)">Błąd: ${e.message}</div>`;
+    return;
+  }
+  renderPickerList();
+}
+
+function togglePickerGroup(domain) {
+  pickerGroupState[domain] = !pickerGroupState[domain];
+  const items = document.getElementById('pg-' + domain);
+  const hdr = document.getElementById('pgh-' + domain);
+  if (items) items.style.display = pickerGroupState[domain] ? 'none' : '';
+  if (hdr) hdr.classList.toggle('collapsed', !!pickerGroupState[domain]);
+}
+
+function renderPickerList() {
+  const q = (document.getElementById('picker-search').value || '').toLowerCase().trim();
+  const existing = new Set(loadWidgets().map(w => w.entity_id));
+  const entities = allHAEntities || [];
+
+  const filtered = q ? entities.filter(e =>
+    e.entity_id.toLowerCase().includes(q) ||
+    (e.attributes && e.attributes.friendly_name || '').toLowerCase().includes(q)
+  ) : entities;
+
+  if (!filtered.length) {
+    document.getElementById('picker-list').innerHTML = '<div class="picker-empty">Brak wyników</div>';
+    return;
+  }
+
+  const byDomain = {};
+  for (const e of filtered) {
+    const d = e.entity_id.split('.')[0];
+    if (!byDomain[d]) byDomain[d] = [];
+    byDomain[d].push(e);
+  }
+
+  let html = '';
+  for (const [domain, items] of Object.entries(byDomain)) {
+    const label = DOMAIN_LABELS[domain] || ('🔧 ' + domain);
+    const collapsed = !!pickerGroupState[domain];
+    const sortedItems = items.slice().sort((a, b) => {
+      const na = (a.attributes && a.attributes.friendly_name) || a.entity_id;
+      const nb = (b.attributes && b.attributes.friendly_name) || b.entity_id;
+      return na.localeCompare(nb, 'pl');
+    });
+    html += `<div class="picker-group-header${collapsed?' collapsed':''}" id="pgh-${domain}" onclick="togglePickerGroup('${domain}')">
+      <span>${label}</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <span style="color:var(--border);font-size:10px">${items.length}</span>
+        <span class="pg-arrow">▼</span>
+      </span>
+    </div>
+    <div id="pg-${domain}" style="${collapsed?'display:none':''}">`;
+    for (const e of sortedItems) {
+      const name = (e.attributes && e.attributes.friendly_name) || e.entity_id.split('.').pop().replace(/_/g,' ');
+      const state = e.state || '';
+      const added = existing.has(e.entity_id) ? ' already-added' : '';
+      html += `<div class="picker-entity${added}" onclick="addWidgetFromPicker('${e.entity_id}')">
+        <span class="pe-name">${escapeHtml(name)}<span class="pe-state">${escapeHtml(state)}</span></span>
+        <span class="pe-id">${e.entity_id}</span>
+      </div>`;
+    }
+    html += '</div>';
+  }
+
+  document.getElementById('picker-list').innerHTML = html;
+}
+
+function addWidgetFromPicker(entityId) {
+  const widgets = loadWidgets();
+  if (!widgets.find(w => w.entity_id === entityId)) {
+    widgets.push({ entity_id: entityId });
+    saveWidgets(widgets);
+    renderWidgets();
+    fetchWidgetStates();
+  }
+  closeWidgetPicker();
+}
+
+function removeWidget(entityId) {
+  saveWidgets(loadWidgets().filter(w => w.entity_id !== entityId));
+  delete widgetStates[entityId];
+  renderWidgets();
+}
+
+function wIcon(domain, state) {
+  const on = state === 'on' || state === 'open';
+  const icons = { light: on?'💡':'🔆', switch: on?'🔌':'⚫', climate:'🌡️', sensor:'📊',
+    binary_sensor: on?'🟢':'⚪', cover:'🪟', media_player:'📺', fan:'💨',
+    lock: state==='locked'?'🔒':'🔓', vacuum:'🤖', input_boolean: on?'☑️':'⬜',
+    input_number:'🔢', input_select:'📋', select:'📋', number:'🔢',
+    script:'📜', button:'🔘', scene:'🎭', automation:'⚡', weather:'🌤️', person:'👤' };
+  return icons[domain] || '🔧';
+}
+
+// Returns custom display label for a state, or raw state if no mapping
+function getDisplayState(w, st) {
+  if (!st && st !== 0) return st;
+  // 1. Exact match in state_labels map
+  if (w.state_labels && w.state_labels[st] != null) return w.state_labels[st];
+  // 2. Legacy state_on/state_off for common active/inactive states
+  const onStates  = ['on','open','home','unlocked','playing','active','running','heating','cooling','heat','cool','fan_only'];
+  const offStates = ['off','closed','away','locked','idle','unavailable','unknown','power_off','standby','paused','stopped','no_activity'];
+  if (w.state_on  && onStates.includes(st))  return w.state_on;
+  if (w.state_off && offStates.includes(st)) return w.state_off;
+  return st;
+}
+
+function renderWidgetTile(w, idx) {
+  const domain = w.entity_id.split('.')[0];
+  const s = widgetStates[w.entity_id];
+  const rawName = w.entity_id.split('.').pop().replace(/_/g,' ');
+  const name = w.label || (s && s.attributes && s.attributes.friendly_name) || rawName;
+  const st = s ? s.state : null;
+  const attr = s ? (s.attributes || {}) : {};
+  const icon = wIcon(domain, st);
+  const isOn = st === 'on' || st === 'open' || st === 'locked';
+  const tileId = 'wt-' + w.entity_id.replace(/\./g,'-');
+
+  let inner = '';
+  if (!s) {
+    inner = `<div class="w-name" title="${w.entity_id}">${icon} ${name}</div><div class="w-spinner"></div>`;
+  } else if (domain === 'sensor' || domain === 'binary_sensor') {
+    const unit = attr.unit_of_measurement || '';
+    const num = parseFloat(st);
+    const rawDisp = !isNaN(num) ? (num % 1 === 0 ? num : num.toFixed(1)) : st;
+    const disp = getDisplayState(w, st) !== st ? getDisplayState(w, st) : rawDisp;
+    const unitPart = (!isNaN(num) && getDisplayState(w, st) === st) ? `<span style="font-size:13px;font-weight:400;color:var(--muted)"> ${unit}</span>` : '';
+    inner = `<div class="w-name" title="${w.entity_id}">${icon} ${name}</div>
+      <div class="w-val big">${disp}${unitPart}</div>`;
+  } else if (domain === 'climate') {
+    const cur = attr.current_temperature != null ? attr.current_temperature : '?';
+    const tgt = attr.temperature != null ? attr.temperature : 20;
+    const offSvc = st !== 'off' ? 'climate/turn_off' : 'climate/turn_on';
+    const offLabel = st !== 'off' ? 'Wył' : 'Wł';
+    inner = `<div class="w-name" title="${w.entity_id}">${icon} ${name}</div>
+      <div class="w-val">${cur}°<span style="font-size:12px;color:var(--muted)"> → ${tgt}°</span></div>
+      <div class="w-btns">
+        <button class="w-btn" onclick="haCallWidget('${w.entity_id}','climate/set_temperature',{temperature:${tgt - 0.5}})">▼</button>
+        <button class="w-btn ${st!=='off'?'primary':''}" onclick="haCallWidget('${w.entity_id}','${offSvc}',{})">${offLabel}</button>
+        <button class="w-btn" onclick="haCallWidget('${w.entity_id}','climate/set_temperature',{temperature:${tgt + 0.5}})">▲</button>
+      </div>`;
+  } else if (['light','switch','fan','input_boolean'].includes(domain)) {
+    const br = (domain === 'light' && attr.brightness) ? `<div class="w-sub">${Math.round(attr.brightness/255*100)}% jasności</div>` : '';
+    const stateLabel = st === 'on' ? (w.state_on || 'Włączone') : (w.state_off || 'Wyłączone');
+    const btnLabel = st === 'on' ? 'Wyłącz' : 'Włącz';
+    inner = `<div class="w-name" title="${w.entity_id}">${icon} ${name}</div>
+      <div class="w-val">${stateLabel}</div>
+      ${br}
+      <div class="w-btns">
+        <button class="w-btn ${st==='on'?'primary':''}" onclick="haCallWidget('${w.entity_id}','${domain}/toggle',{})">${btnLabel}</button>
+      </div>`;
+  } else if (domain === 'cover') {
+    const pos = attr.current_position != null ? `${attr.current_position}%` : st;
+    inner = `<div class="w-name" title="${w.entity_id}">${icon} ${name}</div>
+      <div class="w-val">${pos}</div>
+      <div class="w-btns">
+        <button class="w-btn" onclick="haCallWidget('${w.entity_id}','cover/open_cover',{})">▲</button>
+        <button class="w-btn" onclick="haCallWidget('${w.entity_id}','cover/stop_cover',{})">⏹</button>
+        <button class="w-btn" onclick="haCallWidget('${w.entity_id}','cover/close_cover',{})">▼</button>
+      </div>`;
+  } else if (domain === 'lock') {
+    const locked = st === 'locked';
+    inner = `<div class="w-name" title="${w.entity_id}">${icon} ${name}</div>
+      <div class="w-val big">${icon}</div>
+      <div class="w-btns">
+        <button class="w-btn ${locked?'primary':''}" onclick="haCallWidget('${w.entity_id}','${locked?'lock/unlock':'lock/lock'}',{})">${locked?'Odblokuj':'Zablokuj'}</button>
+      </div>`;
+  } else if (domain === 'media_player') {
+    const title = attr.media_title ? `<div class="w-sub">${escapeHtml(attr.media_title)}</div>` : '';
+    const vol = attr.volume_level != null ? Math.round(attr.volume_level * 100) : null;
+    const volBtns = vol != null ? `<button class="w-btn" onclick="haCallWidget('${w.entity_id}','media_player/volume_set',{volume_level:${Math.max(0,vol-10)/100}})">🔉</button>
+        <button class="w-btn" onclick="haCallWidget('${w.entity_id}','media_player/volume_set',{volume_level:${Math.min(100,vol+10)/100}})">🔊</button>` : '';
+    inner = `<div class="w-name" title="${w.entity_id}">${icon} ${name}</div>
+      <div class="w-val">${st}</div>${title}
+      <div class="w-btns">
+        <button class="w-btn ${st==='playing'?'primary':''}" onclick="haCallWidget('${w.entity_id}','media_player/media_play_pause',{})">⏯</button>
+        ${volBtns}
+      </div>`;
+  } else if (domain === 'input_number' || domain === 'number') {
+    const unit = attr.unit_of_measurement || '';
+    const step = parseFloat(attr.step) || 1;
+    const val = parseFloat(st);
+    inner = `<div class="w-name" title="${w.entity_id}">${icon} ${name}</div>
+      <div class="w-val big">${val}<span style="font-size:13px;font-weight:400;color:var(--muted)"> ${unit}</span></div>
+      <div class="w-btns">
+        <button class="w-btn" onclick="haCallWidget('${w.entity_id}','${domain}/set_value',{value:${val - step}})">−</button>
+        <button class="w-btn" onclick="haCallWidget('${w.entity_id}','${domain}/set_value',{value:${val + step}})">＋</button>
+      </div>`;
+  } else if (domain === 'input_select' || domain === 'select') {
+    const opts = (attr.options || []).map(o => `<option${o===st?' selected':''}>${escapeHtml(o)}</option>`).join('');
+    inner = `<div class="w-name" title="${w.entity_id}">${icon} ${name}</div>
+      <select class="w-select" onchange="haCallWidget('${w.entity_id}','${domain}/select_option',{option:this.value})">${opts}</select>`;
+  } else if (['script','button','scene'].includes(domain)) {
+    const svc = domain==='scene'?'scene/turn_on':domain==='button'?'button/press':'script/turn_on';
+    inner = `<div class="w-name" title="${w.entity_id}">${icon} ${name}</div>
+      <div class="w-val big">${icon}</div>
+      <div class="w-btns"><button class="w-btn primary" onclick="haCallWidget('${w.entity_id}','${svc}',{})">Uruchom</button></div>`;
+  } else if (domain === 'automation') {
+    inner = `<div class="w-name" title="${w.entity_id}">${icon} ${name}</div>
+      <div class="w-val">${st === 'on' ? '✔ Aktywna' : '✘ Nieaktywna'}</div>
+      <div class="w-btns">
+        <button class="w-btn" onclick="haCallWidget('${w.entity_id}','automation/trigger',{})">▶</button>
+        <button class="w-btn ${st==='on'?'primary':''}" onclick="haCallWidget('${w.entity_id}','automation/toggle',{})">${st==='on'?'Wył':'Wł'}</button>
+      </div>`;
+  } else if (domain === 'person' || domain === 'device_tracker') {
+    inner = `<div class="w-name" title="${w.entity_id}">${icon} ${name}</div>
+      <div class="w-val">${st === 'home' ? '🏠 Doma' : '🚶 Poza'}</div>
+      <div class="w-sub">${st}</div>`;
+  } else {
+    inner = `<div class="w-name" title="${w.entity_id}">${icon} ${name}</div>
+      <div class="w-val">${getDisplayState(w, st)}</div>`;
+  }
+
+  const totalWidgets = loadWidgets().length;
+  const editRow = `<div class="w-edit-row">
+    <button class="w-move-btn" onclick="moveWidget(${idx},-1)" ${idx===0?'disabled':''} title="Przesuń w lewo">←</button>
+    <button class="w-pencil-btn" onclick="openWidgetEdit('${w.entity_id}')">✏ Edytuj</button>
+    <button class="w-move-btn" onclick="moveWidget(${idx},1)" ${idx===totalWidgets-1?'disabled':''} title="Przesuń w prawo">→</button>
+  </div>`;
+  const isUnavailable = st === 'unavailable' || st === 'unknown';
+  return `<div class="w-tile${isOn?' w-on':''}${isUnavailable?' w-unavailable':''}" id="${tileId}">
+    <button class="w-remove" onclick="removeWidget('${w.entity_id}')" title="Usuń widget">✕</button>
+    ${inner}
+    ${editRow}
+  </div>`;
+}
+
+function renderWidgets() {
+  const widgets = loadWidgets();
+  const grid = document.getElementById('widgets-grid');
+  if (!widgets.length) {
+    grid.innerHTML = `<div class="empty-state">Kliknij ✏️ Edytuj, aby dodać widgety z Home Assistant</div>`;
+    return;
+  }
+  grid.innerHTML = widgets.map((w, idx) => renderWidgetTile(w, idx)).join('');
+  if (widgetsEditMode) grid.classList.add('edit-widgets');
+}
+
+async function fetchWidgetStates() {
+  const widgets = loadWidgets();
+  if (!widgets.length) return;
+  const ids = widgets.map(w => w.entity_id).join(',');
+  try {
+    const r = await fetch(`/panel-api/ha/states?entities=${encodeURIComponent(ids)}`);
+    if (!r.ok) return;
+    const data = await r.json();
+    data.forEach(e => { widgetStates[e.entity_id] = e; });
+    renderWidgets();
+  } catch(_) {}
+}
+
+async function haCallWidget(entityId, service, data) {
+  const domain = entityId.split('.')[0];
+  const svc = service.includes('/') ? service.split('/')[1] : service;
+  const s = widgetStates[entityId];
+  if (s) {
+    // Optimistic update
+    if (svc === 'toggle') widgetStates[entityId] = { ...s, state: s.state === 'on' ? 'off' : 'on' };
+    else if (svc === 'turn_on') widgetStates[entityId] = { ...s, state: 'on' };
+    else if (svc === 'turn_off') widgetStates[entityId] = { ...s, state: 'off' };
+    else if (svc === 'lock') widgetStates[entityId] = { ...s, state: 'locked' };
+    else if (svc === 'unlock') widgetStates[entityId] = { ...s, state: 'unlocked' };
+    else if (svc === 'set_temperature' && data.temperature != null) {
+      widgetStates[entityId] = { ...s, attributes: { ...s.attributes, temperature: data.temperature } };
+    }
+    renderWidgets();
+  }
+  try {
+    await fetch('/panel-api/ha/call', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ entity_id: entityId, service, data }),
+    });
+  } catch(e) { console.error('HA call error:', e); }
+  setTimeout(fetchWidgetStates, 1000);
+}
+
+// ── Widget reorder ────────────────────────────────────────
+function moveWidget(idx, dir) {
+  const widgets = loadWidgets();
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= widgets.length) return;
+  [widgets[idx], widgets[newIdx]] = [widgets[newIdx], widgets[idx]];
+  saveWidgets(widgets);
+  renderWidgets();
+}
+
+// ── Widget edit dialog ────────────────────────────────────
+let editingWidgetId = null;
+
+function openWidgetEdit(entityId) {
+  const w = loadWidgets().find(x => x.entity_id === entityId);
+  if (!w) return;
+  editingWidgetId = entityId;
+  const s = widgetStates[entityId];
+  const defaultName = (s && s.attributes && s.attributes.friendly_name)
+    || entityId.split('.').pop().replace(/_/g,' ');
+  document.getElementById('wedit-name').value = w.label || '';
+  document.getElementById('wedit-name').placeholder = defaultName;
+
+  // Build state map from existing data (migrate legacy state_on/state_off + state_labels)
+  const map = Object.assign({}, w.state_labels || {});
+  if (w.state_on  && !map['on'])  map['on']  = w.state_on;
+  if (w.state_off && !map['off']) map['off'] = w.state_off;
+  // Also add the current live state if it's covered by legacy but not yet in map
+  if (s && s.state) {
+    const curSt = s.state;
+    const _onSt  = ['on','open','home','unlocked','playing','active','running','heating','cooling','heat','cool','fan_only'];
+    const _offSt = ['off','closed','away','locked','idle','unavailable','unknown','power_off','standby','paused','stopped','no_activity'];
+    if (w.state_off && _offSt.includes(curSt) && !map[curSt]) map[curSt] = w.state_off;
+    if (w.state_on  && _onSt.includes(curSt)  && !map[curSt]) map[curSt] = w.state_on;
+  }
+  document.getElementById('wedit-state-map').value = Object.entries(map).map(([k,v]) => `${k}=${v}`).join('\n');
+
+  // Show current state as hint
+  const curState = s ? s.state : null;
+  document.getElementById('wedit-hint').textContent = curState ? `Aktualny stan: "${curState}"` : '';
+
+  document.getElementById('wedit-entity-id').textContent = entityId;
+  document.getElementById('wedit-backdrop').classList.add('show');
+  document.getElementById('wedit-modal').classList.add('show');
+  setTimeout(() => document.getElementById('wedit-name').focus(), 50);
+}
+
+function closeWidgetEdit() {
+  document.getElementById('wedit-backdrop').classList.remove('show');
+  document.getElementById('wedit-modal').classList.remove('show');
+  editingWidgetId = null;
+}
+
+function saveWidgetEdit() {
+  if (!editingWidgetId) return;
+  const widgets = loadWidgets();
+  const w = widgets.find(x => x.entity_id === editingWidgetId);
+  if (!w) return;
+  const label = document.getElementById('wedit-name').value.trim();
+  if (label) w.label = label; else delete w.label;
+
+  // Parse state map textarea: "stan=etykieta" per line
+  const mapText = document.getElementById('wedit-state-map').value;
+  const stateLabels = {};
+  for (const line of mapText.split('\n')) {
+    const eq = line.indexOf('=');
+    if (eq < 1) continue;
+    const key = line.slice(0, eq).trim();
+    const val = line.slice(eq + 1).trim();
+    if (key && val) stateLabels[key] = val;
+  }
+  if (Object.keys(stateLabels).length) w.state_labels = stateLabels;
+  else delete w.state_labels;
+  // Migrate legacy fields into state_labels
+  delete w.state_on;
+  delete w.state_off;
+
+  saveWidgets(widgets);
+  renderWidgets();
+  closeWidgetEdit();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeWidgetEdit(); closeWidgetPicker(); }
+});
+
+// ── Panel reorder ─────────────────────────────────────────
+const PANEL_IDS = ['card-weather','card-links','card-ha','card-news',
+                   'card-assistant','card-settings','card-widgets'];
+let panelReorderMode = false;
+
+function loadPanelOrder() {
+  try { return JSON.parse(localStorage.getItem('panel_order')) || [...PANEL_IDS]; }
+  catch(_) { return [...PANEL_IDS]; }
+}
+function savePanelOrder(order) { localStorage.setItem('panel_order', JSON.stringify(order)); }
+
+function applyPanelOrder() {
+  const order = loadPanelOrder();
+  order.forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (el) el.style.order = i;
+  });
+}
+
+function movePanel(cardId, dir) {
+  const order = loadPanelOrder();
+  const idx = order.indexOf(cardId);
+  if (idx < 0) return;
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= order.length) return;
+  [order[idx], order[newIdx]] = [order[newIdx], order[idx]];
+  savePanelOrder(order);
+  applyPanelOrder();
+  renderPanelReorderBtns();
+}
+
+function togglePanelReorder() {
+  panelReorderMode = !panelReorderMode;
+  const btn = document.getElementById('btn-panel-reorder');
+  btn.classList.toggle('active', panelReorderMode);
+  btn.textContent = panelReorderMode ? '✔ Gotowe' : '🔃 Kolejność';
+  renderPanelReorderBtns();
+}
+
+function renderPanelReorderBtns() {
+  document.querySelectorAll('.panel-reorder-bar').forEach(el => el.remove());
+  if (!panelReorderMode) return;
+  const order = loadPanelOrder();
+  order.forEach((id, idx) => {
+    const card = document.getElementById(id);
+    if (!card) return;
+    const titleEl = card.querySelector('.card-title');
+    const label = titleEl ? titleEl.textContent.trim() : id;
+    const bar = document.createElement('div');
+    bar.className = 'panel-reorder-bar';
+    bar.innerHTML = `
+      <button class="panel-move-btn" onclick="movePanel('${id}',-1)" ${idx===0?'disabled':''} title="Przesuń wyżej">↑</button>
+      <span class="panel-reorder-label">${label}</span>
+      <button class="panel-move-btn" onclick="movePanel('${id}',1)" ${idx===order.length-1?'disabled':''} title="Przesuń niżej">↓</button>`;
+    card.insertBefore(bar, card.firstChild);
+  });
+}
+
+// Init widgets
+renderWidgets();
+fetchWidgetStates();
+setInterval(fetchWidgetStates, 10000);
+applyPanelOrder();
+
+// ════════════════════════════════════════════════════════════
+//  FORMULARZE – ODBIORCA
+// ════════════════════════════════════════════════════════════
+async function loadFormsRecipient() {
+  try {
+    const r = await fetch('/panel-api/forms-config');
+    const d = await r.json();
+    const inp = document.getElementById('forms-recipient-input');
+    if (inp && d.recipient) inp.value = d.recipient;
+  } catch (_) {}
+}
+
+async function saveFormsRecipient() {
+  const inp = document.getElementById('forms-recipient-input');
+  if (!inp || !inp.value) return;
+  try {
+    const r = await fetch('/panel-api/forms-config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ recipient: inp.value.trim() })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      inp.style.borderColor = '#22c55e';
+      setTimeout(() => { inp.style.borderColor = ''; }, 2000);
+    } else {
+      alert('Błąd: ' + (d.error || 'nieznany'));
+    }
+  } catch (e) { alert('Błąd połączenia: ' + e.message); }
+}
+
+// ════════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════════
+updateClock();
+setInterval(updateClock, 1000);
+
+// Initial load
+initNews();
+refreshAll();
+loadFormsRecipient();
+
+// Auto-refresh every 30s
+setInterval(refreshAll, REFRESH_INTERVAL);
+</script>
+
+<!-- Widget Edit Modal -->
+<div class="wedit-backdrop" id="wedit-backdrop" onclick="closeWidgetEdit()"></div>
+<div class="wedit-modal" id="wedit-modal">
+  <div class="picker-header">
+    <span class="card-title" style="font-size:13px">✏️ Edytuj widget</span>
+    <button style="background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:0 2px" onclick="closeWidgetEdit()">✕</button>
+  </div>
+  <div style="padding:16px;display:flex;flex-direction:column;gap:12px">
+    <div style="font-family:monospace;font-size:10px;color:var(--muted)" id="wedit-entity-id"></div>
+    <div class="wedit-field">
+      <span class="wedit-label">Własna nazwa</span>
+      <input class="wedit-input" id="wedit-name" type="text" placeholder="(domyślna z HA)" onkeydown="if(event.key==='Enter')saveWidgetEdit()">
+    </div>
+    <div class="wedit-field">
+      <span class="wedit-label">Mapowanie stanów <span style="font-weight:400;text-transform:none;letter-spacing:0">(jeden per linia: <code style="color:var(--accent2)">stan=etykieta</code>)</span></span>
+      <div style="font-size:10px;color:var(--muted);margin-bottom:3px" id="wedit-hint"></div>
+      <textarea class="wedit-input" id="wedit-state-map" rows="4" placeholder="on=Włączone&#10;off=Wyłączone&#10;power_off=Wyłączona&#10;washing=Piorę" style="resize:vertical;font-family:monospace;font-size:12px;line-height:1.5"></textarea>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
+      <button class="btn-refresh" style="background:var(--card2);color:var(--text);border:1px solid var(--border)" onclick="closeWidgetEdit()">Anuluj</button>
+      <button class="btn-refresh" onclick="saveWidgetEdit()">💾 Zapisz</button>
+    </div>
+  </div>
+</div>
+
+<!-- Widget Picker Modal -->
+<div class="picker-backdrop" id="picker-backdrop" onclick="closeWidgetPicker()"></div>
+<div class="picker-modal" id="picker-modal">
+  <div class="picker-header">
+    <span class="card-title" style="font-size:14px">🎛️ Dodaj widget HA</span>
+    <div style="display:flex;gap:6px;align-items:center">
+      <button style="background:none;border:1px solid var(--border);border-radius:7px;color:var(--muted);font-size:13px;cursor:pointer;padding:3px 9px" onclick="refreshPickerEntities()" title="Odśwież listę encji">⟳</button>
+      <button style="background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;line-height:1;padding:0 2px" onclick="closeWidgetPicker()">✕</button>
+    </div>
+  </div>
+  <input class="picker-search" id="picker-search" type="search" placeholder="🔍 Szukaj encji lub nazwy…" autocomplete="off" oninput="renderPickerList()">
+  <div class="picker-list" id="picker-list">
+    <div class="picker-empty"><div class="spinner" style="margin:0 auto 10px"></div>Ładowanie…</div>
+  </div>
+</div>
+</body>
+</html>
