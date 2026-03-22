@@ -36,7 +36,7 @@ const STATIC_DIR   = path.join('C:', 'AI', 'panel', 'public');
 const SKLEP_DIR    = path.join('C:', 'AI', 'Bartnik Bartek');
 const EVENTS_FILE  = path.join(SKLEP_DIR, 'events.json');
 // Klucz do zapisu wydarzeń — musi być identyczny w index.html (EVENTS_SECRET)
-const EVENTS_SECRET = 'bartnik-events-2025';
+const EVENTS_SECRET = _cfg.EVENTS_SECRET || 'bartnik-events-2025';
 const FORMS_CONFIG_FILE  = path.join('C:', 'AI', 'panel', 'forms_config.json');
 const PRODUCTS_FILE      = path.join(SKLEP_DIR, 'products.json');
 const ADMIN_HASH_FILE    = path.join(SKLEP_DIR, 'admin_hash.json');
